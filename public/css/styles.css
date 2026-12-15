@@ -46,7 +46,6 @@
   --like-color: #16A34A;
   --like-border: #22C55E;
   --like-bg: rgba(34, 197, 94, 0.14);
-  --like-glow: 0 0 14px rgba(34, 197, 94, 0.65), 0 0 4px rgba(34, 197, 94, 0.45);
   --like-tooltip-bg: #16A34A;
   --like-tooltip-text: #FFFFFF;
   --like-badge-bg: rgba(34, 197, 94, 0.25);
@@ -58,18 +57,36 @@
   --heat-lvl-2: #60A5FA;
   --heat-lvl-3: #2563EB;
   --heat-lvl-4: #1D4ED8;
-  --heat-glow-1: 0 0 6px rgba(59, 130, 246, 0.35);
-  --heat-glow-2: 0 0 9px rgba(37, 99, 235, 0.55);
-  --heat-glow-3: 0 0 12px rgba(29, 78, 216, 0.75);
-  --heat-glow-4: 0 0 15px rgba(37, 99, 235, 0.95);
 
   
   --skel-base: #E4E6EB;
   --skel-shine: rgba(255, 255, 255, 0.85);
 
   
-  --shadow-card: 0 2px 10px rgba(41, 40, 102, 0.06);
-  --shadow-card-hover: 0 14px 32px rgba(41, 40, 102, 0.16), 0 4px 12px rgba(41, 40, 102, 0.08);
+  /* Sharper, crisper card shadows */
+  --shadow-card: 0 1px 3px rgba(41, 40, 102, 0.1), 0 1px 2px rgba(41, 40, 102, 0.06);
+  --shadow-card-hover: 0 4px 6px rgba(41, 40, 102, 0.07), 0 2px 4px rgba(41, 40, 102, 0.05);
+
+  /* Page background: white with small blue dots arranged in triangles (~30px tiles) */
+  --page-bg: #FFFFFF;
+  --page-dot-color: rgba(84, 101, 255, 0.30);
+  --page-dots:
+    radial-gradient(circle 1.4px at 15px 9.5px, var(--page-dot-color) 99%, transparent 100%),
+    radial-gradient(circle 1.4px at 7.5px 22.5px, var(--page-dot-color) 99%, transparent 100%),
+    radial-gradient(circle 1.4px at 22.5px 22.5px, var(--page-dot-color) 99%, transparent 100%);
+
+  /* Hero carousel (main advertisement) */
+  --slide-1-grad: linear-gradient(115deg, #22204f 0%, #383679 55%, #5555ba 100%);
+  --slide-2-grad: linear-gradient(115deg, #342556, #514191 58%, #765aa7);
+  --slide-3-grad: linear-gradient(115deg, #152f3c, #205f68 60%, #438b84);
+  --slide-eyebrow: #C8C2E0;
+  --slide-btn-bg: #FFFFFF;
+  --slide-btn-color: #292866;
+  --slide-btn-hover-bg: #F5F1FF;
+  --section-nav-bg: rgba(255, 255, 255, 0.87);
+  --section-nav-link: #66667E;
+  --section-nav-active-bg: #EEEEFE;
+  --section-nav-active-text: #292866;
 
   
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -112,7 +129,6 @@
   --like-color: #E2B714;
   --like-border: #E2B714;
   --like-bg: rgba(226, 183, 20, 0.20);
-  --like-glow: 0 0 14px rgba(226, 183, 20, 0.55), 0 0 4px rgba(226, 183, 20, 0.35);
   --like-tooltip-bg: #E2B714;
   --like-tooltip-text: #111111;
   --like-badge-bg: #E2B714;
@@ -124,18 +140,32 @@
   --heat-lvl-2: rgba(226, 183, 20, 0.55);
   --heat-lvl-3: rgba(226, 183, 20, 0.78);
   --heat-lvl-4: #E2B714;
-  --heat-glow-1: 0 0 5px rgba(226, 183, 20, 0.25);
-  --heat-glow-2: 0 0 7px rgba(226, 183, 20, 0.40);
-  --heat-glow-3: 0 0 10px rgba(226, 183, 20, 0.60);
-  --heat-glow-4: 0 0 13px rgba(226, 183, 20, 0.80);
 
   
   --skel-base: #323236;
   --skel-shine: rgba(226, 183, 20, 0.16);
 
   
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
-  --shadow-card-hover: 0 16px 36px rgba(0, 0, 0, 0.60), 0 0 0 1px rgba(226, 183, 20, 0.32);
+  /* Sharper, crisper card shadows (no glow ring) */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 4px 6px rgba(0, 0, 0, 0.50), 0 2px 4px rgba(0, 0, 0, 0.38);
+
+  /* Page background: dark with small yellow dots arranged in triangles (~30px tiles) */
+  --page-bg: #1E1E1E;
+  --page-dot-color: rgba(226, 183, 20, 0.30);
+
+  /* Hero carousel (main advertisement) — darker, muted versions for night mode */
+  --slide-1-grad: linear-gradient(115deg, #12122b 0%, #1c1c44 55%, #2e2e6e 100%);
+  --slide-2-grad: linear-gradient(115deg, #1b1230, #2a1e4e 58%, #42306b);
+  --slide-3-grad: linear-gradient(115deg, #0b1a20, #113840 60%, #1f4f4d);
+  --slide-eyebrow: #E2B714;
+  --slide-btn-bg: #E2B714;
+  --slide-btn-color: #111111;
+  --slide-btn-hover-bg: #F0CB35;
+  --section-nav-bg: rgba(37, 37, 38, 0.87);
+  --section-nav-link: #A1A1AA;
+  --section-nav-active-bg: rgba(226, 183, 20, 0.16);
+  --section-nav-active-text: #E2B714;
 }
 
 *,
@@ -148,7 +178,7 @@ html, body {
   margin: 0;
   padding: 0;
   font-family: var(--font-body);
-  background-color: var(--surface-bg);
+  background-color: var(--page-bg);
   color: var(--text-main);
   line-height: 1.5;
   overflow-x: hidden;
@@ -180,7 +210,6 @@ h1, h2, h3, h4, h5, h6 {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, var(--accent-secondary), var(--like-border), var(--accent-primary));
-  box-shadow: 0 0 12px var(--accent-secondary);
   opacity: 0;
   transition: width 0.28s var(--ease-out), opacity 0.18s ease;
 }
@@ -189,7 +218,9 @@ h1, h2, h3, h4, h5, h6 {
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: var(--surface-bg);
+  background-color: var(--page-bg);
+  background-image: var(--page-dots);
+  background-size: 30px 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -508,7 +539,7 @@ h1, h2, h3, h4, h5, h6 {
   flex-direction: column;
   justify-content: space-between;
   box-shadow: var(--shadow-card);
-  transition: box-shadow 0.26s var(--ease-out), transform 0.26s var(--ease-out), border-color 0.26s ease;
+  transition: box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .stepik-course-card:hover {
@@ -648,7 +679,7 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--like-color);
   border-color: var(--like-border);
   background: var(--like-bg);
-  box-shadow: var(--like-glow);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
   transform: scale(1.08);
 }
 
@@ -672,7 +703,7 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 6px;
   pointer-events: none;
   opacity: 0;
-  box-shadow: var(--like-glow);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
   transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 
@@ -855,22 +886,18 @@ h1, h2, h3, h4, h5, h6 {
 
 .stepik-heat-cell[data-level="1"] {
   background: var(--heat-lvl-1);
-  box-shadow: var(--heat-glow-1);
 }
 
 .stepik-heat-cell[data-level="2"] {
   background: var(--heat-lvl-2);
-  box-shadow: var(--heat-glow-2);
 }
 
 .stepik-heat-cell[data-level="3"] {
   background: var(--heat-lvl-3);
-  box-shadow: var(--heat-glow-3);
 }
 
 .stepik-heat-cell[data-level="4"] {
   background: var(--heat-lvl-4);
-  box-shadow: var(--heat-glow-4);
 }
 
 .stepik-heat-cell.is-today {
@@ -913,10 +940,10 @@ h1, h2, h3, h4, h5, h6 {
   z-index: 2;
 }
 
-.mini-heat-cell[data-level="1"] { background: var(--heat-lvl-1); box-shadow: var(--heat-glow-1); }
-.mini-heat-cell[data-level="2"] { background: var(--heat-lvl-2); box-shadow: var(--heat-glow-2); }
-.mini-heat-cell[data-level="3"] { background: var(--heat-lvl-3); box-shadow: var(--heat-glow-3); }
-.mini-heat-cell[data-level="4"] { background: var(--heat-lvl-4); box-shadow: var(--heat-glow-4); }
+.mini-heat-cell[data-level="1"] { background: var(--heat-lvl-1); }
+.mini-heat-cell[data-level="2"] { background: var(--heat-lvl-2); }
+.mini-heat-cell[data-level="3"] { background: var(--heat-lvl-3); }
+.mini-heat-cell[data-level="4"] { background: var(--heat-lvl-4); }
 .mini-heat-cell.is-today { outline: 1.5px solid #EF4444; }
 
 .search-bar-wrap {
@@ -969,30 +996,7 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (min-width: 992px) {
   .main-menu-with-static-profile {
-    padding-right: 324px;
-  }
-
-  .profile-panel--static-right,
-  .stepik-skeleton-profile--static-right {
-    position: fixed !important;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 316px;
-    height: 100vh !important;
-    min-height: 100vh !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border-top: 0 !important;
-    border-right: 0 !important;
-    border-bottom: 0 !important;
-    border-left: 1px solid var(--border-color) !important;
-    padding: 24px 20px !important;
-    z-index: 950;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow-y: auto;
+    padding-right: 0;
   }
 }
 
@@ -1008,6 +1012,119 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 1.35rem;
+}
+
+.findit-main-topnav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.findit-profile-menu {
+  position: relative;
+}
+
+.findit-profile-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+  background: var(--accent-primary);
+  color: var(--accent-primary-text);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.findit-profile-icon:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.findit-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 232px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card-hover);
+  padding: 8px;
+  z-index: 1200;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.28s;
+}
+
+.findit-profile-dropdown.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.findit-profile-dropdown__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.findit-profile-dropdown__header strong {
+  font-size: 0.86rem;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.findit-profile-dropdown__header span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.findit-profile-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.findit-profile-dropdown__item:hover {
+  background: var(--accent-soft);
+  color: var(--text-main);
+}
+
+.findit-profile-dropdown__item i {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.findit-profile-dropdown__item:hover i {
+  color: var(--accent-secondary);
 }
 
 .card {
@@ -1175,8 +1292,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 body {
-  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image: var(--page-dots);
+  background-size: 30px 30px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1238,24 +1355,4 @@ body {
 .stepik-course-card {
   border-radius: 16px;
   overflow: visible;
-}
-
-.stepik-course-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 18px;
-  bottom: 18px;
-  width: 3.5px;
-  border-radius: 0 4px 4px 0;
-  background: var(--accent-secondary);
-  opacity: 0;
-  transform: scaleY(0.5);
-  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
-}
-
-.stepik-course-card:hover::before,
-.stepik-course-card.is-best-deal::before {
-  opacity: 1;
-  transform: scaleY(1);
 }

@@ -224,7 +224,7 @@
       }
 
       
-      if (e.target.closest("#reopen-login-gate-btn") || e.target.closest("#settings-open-login-btn")) {
+      if (e.target.closest("#reopen-login-gate-btn") || e.target.closest("#settings-open-login-btn") || e.target.closest(".js-open-login-gate")) {
         var gate = document.getElementById("login-gate-overlay");
         var user = FindIt.store.getUser();
         setLoginGateRole(user.role || "student");

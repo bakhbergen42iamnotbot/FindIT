@@ -276,7 +276,6 @@
           '</div>' +
           renderSkeletonGrid(6) +
         '</div>' +
-        renderProfileSidebarSkeleton(true) +
       '</div>'
     );
   }
@@ -742,6 +741,8 @@
     var formatUzs = FindIt.i18n.formatUzs;
     var f = FindIt.store.getFilters();
     var sortedCourses = filterAndSortCoursesByValue();
+    var user = FindIt.store.getUser();
+    var currentLang = FindIt.i18n.getLang();
 
     var categories = [
       "all",
@@ -774,7 +775,26 @@
 
     return (
       '<div class="main-menu-with-static-profile">' +
-        
+        '<div class="findit-main-topnav">' +
+          '<div class="lang-slider lang-slider--surface" data-lang="' + esc(currentLang) + '" role="group" aria-label="Language selector">' +
+            '<div class="lang-slider__cube"></div>' +
+            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'uz' ? ' is-active' : '') + '" data-lang="uz">UZ</button>' +
+            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'ru' ? ' is-active' : '') + '" data-lang="ru">RU</button>' +
+            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'en' ? ' is-active' : '') + '" data-lang="en">EN</button>' +
+          '</div>' +
+          '<div class="findit-profile-menu">' +
+            '<button type="button" class="findit-profile-icon js-profile-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(t('nav.profile')) + '" title="' + esc(user.name || '') + '">' + esc(user.initials || 'BX') + '</button>' +
+            '<div class="findit-profile-dropdown" id="findit-profile-dropdown">' +
+              '<div class="findit-profile-dropdown__header">' +
+                '<strong>' + esc(user.name || '') + '</strong>' +
+                '<span>' + esc(user.role === 'teacher' ? '👨‍🏫 Teacher' : '🎓 Student') + '</span>' +
+              '</div>' +
+              '<a href="#/profile" class="findit-profile-dropdown__item"><i class="bi bi-person"></i> ' + esc(t('nav.profile')) + '</a>' +
+              '<a href="#/settings" class="findit-profile-dropdown__item"><i class="bi bi-gear"></i> ' + esc(t('nav.settings')) + '</a>' +
+              '<button type="button" class="findit-profile-dropdown__item js-open-login-gate"><i class="bi bi-box-arrow-in-right"></i> ' + esc(t('nav.switch_user')) + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
         '<div>' +
           
           '<section class="findit-hero mb-4">' +
@@ -834,18 +854,13 @@
 
           
           '<div class="elastic-course-list" id="elastic-course-list">' +
-            '<div class="row g-3" id="courses-grid">' +
+            '<div class="row g-4" id="courses-grid">' +
               cardsHtml +
             '</div>' +
             '<div class="elastic-boundary-hint" id="elastic-boundary-hint">' +
               '↕ ' + esc(t("search.overscroll_end")) +
             '</div>' +
           '</div>' +
-        '</div>' +
-
-        
-        '<div class="mt-4 mt-lg-0">' +
-          FindIt.ui.renderRightProfileSidebar() +
         '</div>' +
       '</div>'
     );

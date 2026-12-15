@@ -124,7 +124,7 @@
     if (searchBar) searchBar.id = "market-courses";
     var existingCards = main.querySelectorAll(".course-item-col");
     existingCards.forEach(function (col) {
-      col.classList.add("col-lg-4");
+      col.classList.add("col-lg-6");
       var card = col.querySelector(".stepik-course-card");
       if (card) card.classList.add("findit-course-card-equal");
       var apply = col.querySelector(".js-open-checkout");
@@ -161,6 +161,23 @@
 
   function bindFeatureEvents() {
     document.addEventListener("click", function (event) {
+      var profileToggle = event.target.closest(".js-profile-menu-toggle");
+      if (profileToggle) {
+        var dd = document.getElementById("findit-profile-dropdown");
+        if (dd) {
+          var isOpen = dd.classList.toggle("is-open");
+          profileToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        }
+        return;
+      }
+      var openDropdown = document.querySelector(".findit-profile-dropdown.is-open");
+      if (openDropdown) {
+        if (event.target.closest(".findit-profile-dropdown__item")) {
+          openDropdown.classList.remove("is-open");
+        } else if (!event.target.closest(".findit-profile-menu")) {
+          openDropdown.classList.remove("is-open");
+        }
+      }
       var enroll = event.target.closest(".js-open-enroll-modal");
       if (enroll) {
         var select = document.getElementById("finditEnrollCourse");
