@@ -41,6 +41,9 @@
       return { nav: "liked", usesCourseSkeleton: true, render: function () { return V.renderLikedCoursesView(); } };
     }
     if (parts[0] === "studio") {
+      if (FindIt.store.getUser().role !== "teacher") {
+        return { nav: "dashboard", usesCourseSkeleton: true, render: function () { return V.renderMainMenuView(); } };
+      }
       return { nav: "studio", usesCourseSkeleton: false, render: function () { return V.renderStudioView(); } };
     }
     if (parts[0] === "profile") {
@@ -50,6 +53,9 @@
       return { nav: "settings", usesCourseSkeleton: false, render: function () { return V.renderSettingsView(); } };
     }
     if (parts[0] === "admin") {
+      if (FindIt.store.getUser().role !== "admin") {
+        return { nav: "dashboard", usesCourseSkeleton: true, render: function () { return V.renderMainMenuView(); } };
+      }
       return { nav: "admin", usesCourseSkeleton: false, render: function () { return V.renderAdminView(); } };
     }
     if (parts[0] === "course" && parts[1]) {
@@ -72,7 +78,6 @@
   
   function renderRouteWithTransition(instant) {
     var mainEl = document.getElementById("dashboard-top");
-    var barEl = document.getElementById("top-loading-bar");
     if (!mainEl) return;
 
     var route = resolveRoute(getActiveHash());
@@ -88,16 +93,6 @@
       mainEl.innerHTML = route.render();
       bindElasticOverscroll();
       return;
-    }
-
-    
-    if (barEl) {
-      barEl.style.transition = "none";
-      barEl.style.width = "0%";
-      barEl.style.opacity = "1";
-      void barEl.offsetWidth;
-      barEl.style.transition = "width 0.34s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s ease";
-      barEl.style.width = "100%";
     }
 
     if (route.nav === "dashboard" && route.usesCourseSkeleton) {
@@ -120,12 +115,6 @@
     routeTransitionTimer = setTimeout(function () {
       mainEl.innerHTML = route.render();
       bindElasticOverscroll();
-      if (barEl) {
-        barEl.style.opacity = "0";
-        setTimeout(function () {
-          barEl.style.width = "0%";
-        }, 180);
-      }
     }, 350);
   }
 
@@ -257,6 +246,17 @@
         return;
       }
 
+      var courseToggle = e.target.closest(".js-course-expand");
+      if (courseToggle) {
+        var courseCard = courseToggle.closest(".stepik-course-card");
+        var details = courseCard && courseCard.querySelector(".stepik-card__details");
+        var expanded = courseToggle.getAttribute("aria-expanded") !== "true";
+        courseToggle.setAttribute("aria-expanded", String(expanded));
+        if (courseCard) courseCard.setAttribute("aria-expanded", String(expanded));
+        if (details) details.classList.toggle("d-none", !expanded);
+        return;
+      }
+
       
       var coursesToggle = e.target.closest("#nav-courses-toggle");
       if (coursesToggle) {
@@ -326,25 +326,33 @@
       if (lessonBtn) {
         var courseId = lessonBtn.getAttribute("data-course-id");
         var lessonId = lessonBtn.getAttribute("data-lesson-id");
-        var prog = FindIt.store.toggleLessonComplete(courseId, lessonId);
-        
-        var usr = FindIt.store.getUser();
-        var curToday = (usr.yearlyActivityHours && usr.yearlyActivityHours[363]) || 0;
-        FindIt.store.logTodayActivityHours(Math.min(6, curToday + 1));
-        FindIt.ui.updateSidebarFolderAndCounts();
-        renderRouteWithTransition(true);
-        FindIt.ui.showToast("Dars holati yangilandi (" + prog.percent + "%)!");
-        return;
-      }
-
-      
-      var unenrollBtn = e.target.closest(".js-unenroll-course");
-      if (unenrollBtn) {
-        var uCourseId = unenrollBtn.getAttribute("data-course-id");
-        FindIt.store.removeEnrollment(uCourseId);
-        FindIt.ui.updateSidebarFolderAndCounts();
-        renderRouteWithTransition(true);
-        FindIt.ui.showToast("Kurs papkadan o'chirildi");
+        var completed = lessonBtn.getAttribute("data-completed") !== "true";
+        lessonBtn.disabled = true;
+        fetch("/api/courses/" + encodeURIComponent(courseId) + "/lessons/" + encodeURIComponent(lessonId), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ completed: completed })
+        })
+          .then(function (response) {
+            return response.json().then(function (data) {
+              if (!response.ok) throw new Error(data.error || "Unable to update lesson progress.");
+              return data;
+            });
+          })
+          .then(function (progress) {
+            FindIt.store.setLessonProgress(courseId, progress.completedLessonIds, progress.total);
+            var user = FindIt.store.getUser();
+            var todayHours = (user.yearlyActivityHours && user.yearlyActivityHours[user.yearlyActivityHours.length - 1]) || 0;
+            FindIt.store.logTodayActivityHours(Math.min(6, todayHours + (completed ? 1 : 0)));
+            FindIt.ui.updateSidebarFolderAndCounts();
+            renderRouteWithTransition(true);
+            FindIt.ui.showToast("Lesson progress saved (" + progress.percent + "%).");
+          })
+          .catch(function (error) {
+            lessonBtn.disabled = false;
+            FindIt.ui.showToast(error.message);
+          });
         return;
       }
 
@@ -386,13 +394,35 @@
       var quickRoleBtn = e.target.closest(".js-quick-role-switch");
       if (quickRoleBtn) {
         var newRole = quickRoleBtn.getAttribute("data-role");
-        var u = FindIt.store.updateUser({ role: newRole });
-        if (newRole === "teacher") {
-          FindIt.store.registerOrUpdateTeacherCourse(u);
-        }
-        FindIt.ui.updateSidebarFolderAndCounts();
-        renderRouteWithTransition(true);
-        FindIt.ui.showToast("Rol o’zgartirildi: " + (newRole === "teacher" ? "Teacher (Studio ochildi)" : "Student"));
+        fetch("/api/profile/role", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ role: newRole })
+        })
+          .then(function (response) {
+            return response.json().then(function (data) {
+              if (!response.ok) throw new Error(data.error || "Unable to update your role.");
+              return data;
+            });
+          })
+          .then(function (data) {
+            FindIt.store.hydrateFromServer({ user: data.user });
+            return fetch("/api/courses", { credentials: "same-origin" })
+              .then(function (response) {
+                return response.json().then(function (catalog) {
+                  if (!response.ok) throw new Error(catalog.error || "Unable to reload courses.");
+                  return catalog;
+                });
+              })
+              .then(function (catalog) {
+                FindIt.store.replaceCourses(catalog.courses);
+                FindIt.ui.updateSidebarFolderAndCounts();
+                renderRouteWithTransition(true);
+                FindIt.ui.showToast("Role updated: " + (newRole === "teacher" ? "Teacher" : "Student"));
+              });
+          })
+          .catch(function (error) { FindIt.ui.showToast(error.message); });
         return;
       }
 
@@ -426,6 +456,11 @@
     document.addEventListener("change", function (e) {
       var t = e.target;
       if (!t) return;
+      if (t.name === "paymentType") {
+        var amountEl = document.getElementById("checkout-total-amount");
+        if (amountEl) amountEl.textContent = FindIt.i18n.formatUzs(Number(t.getAttribute("data-price")) || 0);
+        return;
+      }
       if (t.id === "filter-max-price") {
         FindIt.store.saveFilters({ maxPrice: Number(t.value) || 600000 });
         renderRouteWithTransition(false);
@@ -465,54 +500,39 @@
       var form = e.target;
       if (!form) return;
 
-      
-      if (form.id === "login-gate-form") {
-        e.preventDefault();
-        var fd = new FormData(form);
-        var role = fd.get("role") || "student";
-        var updatedUser = FindIt.store.updateUser({
-          hasCompletedLogin: true,
-          role: role,
-          email: String(fd.get("email") || "").trim(),
-          name: String(fd.get("username") || "").trim(),
-          handle: String(fd.get("username") || "user").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-          major: String(fd.get("major") || "Computer Science").trim(),
-          subjectCert: String(fd.get("subjectCert") || "IELTS Academic 8.0+").trim(),
-          honors: String(fd.get("honors") || "Verified Teacher").trim(),
-          pastStudentsResult: String(fd.get("pastStudentsResult") || "94% scored A+ in 2026").trim(),
-          paymentCard: String(fd.get("paymentCard") || "8600 •••• •••• 7814").trim(),
-          coursePrice: Number(fd.get("coursePrice")) || 420000
-        });
-
-        if (role === "teacher") {
-          FindIt.store.registerOrUpdateTeacherCourse(updatedUser);
-        }
-
-        var gate = document.getElementById("login-gate-overlay");
-        if (gate) gate.classList.add("is-hidden");
-
-        FindIt.ui.updateSidebarFolderAndCounts();
-        navigateTo("#/", false);
-        FindIt.ui.showToast("Xush kelibsiz, " + updatedUser.name + "!");
-        return;
-      }
-
-      
-      if (form.id === "checkout-demo-form") {
+      if (form.id === "checkout-payment-form") {
         e.preventDefault();
         var courseId = form.getAttribute("data-course-id");
         var adapterInput = form.querySelector("input[name='paymentAdapter']:checked");
-        var adapter = adapterInput ? adapterInput.value : "Payme";
-        FindIt.store.applyForCourse(courseId, adapter);
-        FindIt.ui.closeAllDrawers();
-        FindIt.ui.updateSidebarFolderAndCounts();
-        var cObj = FindIt.store.getCourseBySlugOrId(courseId);
-        FindIt.ui.showToast("Kursga muvaffaqiyatli yozildingiz! 'Courses' papkasiga qo'shildi.");
-        if (cObj) {
-          navigateTo("#/courses/" + cObj.slug, false);
-        } else {
-          renderRouteWithTransition(true);
-        }
+        var paymentTypeInput = form.querySelector("input[name='paymentType']:checked");
+        fetch("/api/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            courseId: courseId,
+            type: paymentTypeInput ? paymentTypeInput.value : "purchase",
+            method: adapterInput ? adapterInput.value : "Payme"
+          })
+        })
+          .then(function (response) {
+            return response.json().then(function (data) {
+              if (!response.ok) throw new Error(data.error || "Unable to create payment request.");
+              return data;
+            });
+          })
+          .then(function (result) {
+            var escape = FindIt.store.escapeHtml;
+            form.innerHTML =
+              '<div class="alert alert-info mb-0" role="status">' +
+                '<h3 class="h6 fw-bold">Payment request pending</h3>' +
+                '<p class="small"><strong>Order:</strong> ' + escape(result.payment.id) + '</p>' +
+                '<p class="small">' + escape(result.instructions) + '</p>' +
+                '<p class="small mb-3">After an administrator verifies the transaction, refresh your account to access the course.</p>' +
+                '<button type="button" class="btn btn-primary rounded-pill px-4 js-close-offcanvas">Close</button>' +
+              '</div>';
+          })
+          .catch(function (error) { FindIt.ui.showToast(error.message); });
         return;
       }
 
@@ -532,6 +552,11 @@
 
   function init() {
     FindIt.store.initSeed();
+    FindIt.store.hydrateFromServer({
+      user: Object.assign({}, FindIt.seed.DEFAULT_USER, { id: "", role: "student", hasCompletedLogin: false }),
+      enrollments: [],
+      likedIds: []
+    });
     var user = FindIt.store.getUser();
     applyTheme(user.theme || "light");
     FindIt.i18n.setLang(FindIt.i18n.getLang());
@@ -540,11 +565,7 @@
 
     var gate = document.getElementById("login-gate-overlay");
     if (gate) {
-      if (user.hasCompletedLogin) {
-        gate.classList.add("is-hidden");
-      } else {
-        gate.classList.remove("is-hidden");
-      }
+      gate.classList.remove("is-hidden");
     }
 
     bindEvents();

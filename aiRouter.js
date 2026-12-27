@@ -63,5 +63,3 @@ async function dispatchSubAgentTask({ taskType, payload }) {
     result: text.trim()
   };
 }
-
-module.exports = { dispatchSubAgentTask };

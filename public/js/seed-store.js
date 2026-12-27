@@ -455,39 +455,19 @@
   })();
 
   
-  function generateDefaultYearlyActivity() {
-    var days = [];
-    
-    for (var i = 0; i < 546; i++) {
-      var hrs = 0;
-      if (i % 9 === 0) hrs = 1.5;
-      else if (i % 13 === 0) hrs = 2.5;
-      else if (i % 17 === 0) hrs = 3.5;
-      else if (i % 23 === 0) hrs = 4.5;
-      else if (i > 480 && i % 3 === 0) hrs = 2.0 + ((i % 4) * 0.5);
-      days.push(hrs);
-    }
-    days[543] = 3.0;
-    days[544] = 4.0;
-    days[545] = 2.5;
-    return days;
-  }
-
   var DEFAULT_USER = {
-    id: "user-1",
+    id: "",
     hasCompletedLogin: false,
-    role: "student", 
-    email: "baxbergen2010@gmail.com",
-    name: "Baqbergen Xojanbergenov",
-    handle: "baqbergen-xojanbergenov",
-    initials: "BX",
+    role: "student",
+    email: "",
+    name: "FindIT User",
+    handle: "findit-user",
+    initials: "FU",
     major: "Computer Science & Engineering",
     
-    subjectCert: "IELTS Academic 8.0+ & SAT Math",
-    honors: "IELTS 8.5 · CELTA Pass A · 1-o'rin Olimpiada",
-    pastStudentsResult: "94% o'quvchilar IELTS 7.5+ va A+ natija qayd etdi (2026)",
-    paymentCard: "8600 4921 •••• 7814",
-    coursePrice: 420000,
+    subjectCert: "",
+    honors: "",
+    pastStudentsResult: "",
     
     theme: "light",
     notifications: {
@@ -500,55 +480,15 @@
       defaultQuality: "1080p HD"
     },
     
-    certificates: [
-      {
-        id: "cert-101",
-        title: "IELTS Academic 7.5+ Mastery — Verified Completion",
-        issuer: "FindIT · Dilnoza Rasulova (CELTA Pass A)",
-        score: "Band 8.0 Equivalent (96%)",
-        issuedAt: "2026-10-18",
-        code: "FI-UZ-2026-8841"
-      },
-      {
-        id: "cert-102",
-        title: "Milliy Sertifikat Matematika (A+ Track)",
-        issuer: "FindIT · Sarvar Toshev",
-        score: "A+ Grade (94.5 / 100)",
-        issuedAt: "2026-09-29",
-        code: "FI-UZ-2026-7392"
-      },
-      {
-        id: "cert-103",
-        title: "Frontend & Data Engineering (Pandas + Web)",
-        issuer: "FindIT · Oybek Karimov",
-        score: "Honors Distinction (98%)",
-        issuedAt: "2026-10-27",
-        code: "FI-UZ-2026-9104"
-      }
-    ],
-    yearlyActivityHours: generateDefaultYearlyActivity()
+    certificates: [],
+    yearlyActivityHours: []
   };
 
   
-  var INITIAL_ENROLLMENTS = [
-    {
-      courseId: "course-4",
-      userId: "user-1",
-      purchasedAt: "2026-10-10",
-      completedLessonIds: ["l-401", "l-402", "l-403"],
-      paymentMethod: "Payme"
-    },
-    {
-      courseId: "course-1",
-      userId: "user-1",
-      purchasedAt: "2026-10-15",
-      completedLessonIds: ["l-101", "l-102"],
-      paymentMethod: "Click"
-    }
-  ];
+  var INITIAL_ENROLLMENTS = [];
 
   
-  var INITIAL_LIKED_IDS = ["course-4", "course-10"];
+  var INITIAL_LIKED_IDS = [];
 
   
   var INITIAL_REVIEWS = [
@@ -677,9 +617,24 @@
     return next;
   }
 
+  function hydrateFromServer(state) {
+    if (!state || typeof state !== "object") return getUser();
+    if (state.user) {
+      writeStorage(KEYS.USER, Object.assign({}, FindIt.seed.DEFAULT_USER, state.user));
+    }
+    if (Array.isArray(state.enrollments)) writeStorage(KEYS.ENROLLMENTS, state.enrollments);
+    if (Array.isArray(state.likedIds)) writeStorage(KEYS.LIKED, state.likedIds);
+    return getUser();
+  }
+
   function getCourses() {
     initSeed();
     return readStorage(KEYS.COURSES, FindIt.seed.COURSES);
+  }
+
+  function replaceCourses(courses) {
+    if (!Array.isArray(courses)) return getCourses();
+    return writeStorage(KEYS.COURSES, courses);
   }
 
   function getCourseBySlugOrId(slugOrId) {
@@ -690,70 +645,6 @@
       }
     }
     return null;
-  }
-
-  /* When a Teacher logs in / registers via the Login Gate, upsert their course in the catalog so their pastStudentsResult, honors, subject, and price appear on their product card */
-  function registerOrUpdateTeacherCourse(user) {
-    if (!user || user.role !== "teacher") return null;
-    var courses = getCourses();
-    var teacherCourseId = "course-teacher-user";
-    var slug = "teacher-" + (user.handle || "custom-course");
-    var existingIdx = -1;
-    for (var i = 0; i < courses.length; i++) {
-      if (courses[i].id === teacherCourseId) {
-        existingIdx = i;
-        break;
-      }
-    }
-
-    var rawSubject = String(user.subjectCert || "IELTS Academic 8.0+").trim();
-    var detectedCat = "Other";
-    if (/ielts|cefr|english|til/i.test(rawSubject)) detectedCat = "IELTS";
-    else if (/milliy/i.test(rawSubject)) detectedCat = "Milliy Sertifikat";
-    else if (/sat/i.test(rawSubject)) detectedCat = "SAT";
-    else if (/a-level/i.test(rawSubject)) detectedCat = "A-Level";
-    else if (/python|web|frontend|data|it/i.test(rawSubject)) detectedCat = "Tech skills";
-
-    var courseObj = {
-      id: teacherCourseId,
-      slug: slug,
-      title: rawSubject + " — Mualliflik Kursi",
-      category: detectedCat,
-      certificateTarget: rawSubject,
-      creatorId: user.id || "user-1",
-      creatorName: user.name || "Baqbergen Xojanbergenov",
-      creatorHandle: user.handle || "baqbergen-xojanbergenov",
-      teacherHonors: user.honors || "Verified Teacher Qualification",
-      pastStudentsResult: user.pastStudentsResult || "94% o'quvchilar yuqori natija qayd etdi",
-      price: Math.max(50000, Number(user.coursePrice) || 420000),
-      rating: 4.97,
-      reviewCount: 128,
-      subscribers: 340,
-      durationHours: 42,
-      modulesCount: 4,
-      level: "Intermediate",
-      language: "Uzbek",
-      updatedDate: "2026-11-08",
-      iconType: "custom",
-      shortDesc: user.name + " tomonidan yaratilgan maxsus sertifikat tayyorlov kursi (" + (user.honors || "") + ").",
-      sections: [
-        {
-          title: "1-modul: Kirish va Sertifikat Strategiyasi",
-          lessons: [
-            { id: "l-t1", title: "Imtihon talablari va yuqori ball sirlari", type: "video", durationMin: 25, content: "Kursning dastlabki kirish darsi va o'quv rejasi." },
-            { id: "l-t2", title: "Amaliy test va xatolar ustida ishlash", type: "text", durationMin: 35, content: "Avvalgi o'quvchilar tajribasi va metodika." }
-          ]
-        }
-      ]
-    };
-
-    if (existingIdx !== -1) {
-      courses[existingIdx] = courseObj;
-    } else {
-      courses.unshift(courseObj);
-    }
-    writeStorage(KEYS.COURSES, courses);
-    return courseObj;
   }
 
   function getEnrollments() {
@@ -769,77 +660,35 @@
     return null;
   }
 
-  function applyForCourse(courseId, paymentAdapter) {
-    var course = getCourseBySlugOrId(courseId);
-    if (!course) return null;
-    var list = getEnrollments();
-    var existing = getEnrollmentForCourse(course.id);
-    if (!existing) {
-      var item = {
-        courseId: course.id,
-        userId: getUser().id || "user-1",
-        purchasedAt: "2026-11-08",
-        completedLessonIds: [],
-        paymentMethod: paymentAdapter || "Payme"
-      };
-      list.push(item);
-      writeStorage(KEYS.ENROLLMENTS, list);
-
-      var courses = getCourses();
-      courses.forEach(function (c) {
-        if (c.id === course.id) {
-          c.subscribers = (Number(c.subscribers) || 0) + 1;
-        }
-      });
-      writeStorage(KEYS.COURSES, courses);
-      return item;
-    }
-    return existing;
-  }
-
-  function removeEnrollment(courseId) {
-    var list = getEnrollments().filter(function (e) {
-      return e.courseId !== courseId;
-    });
-    writeStorage(KEYS.ENROLLMENTS, list);
-    return list;
-  }
-
   function getCourseProgress(courseId) {
     var course = getCourseBySlugOrId(courseId);
     if (!course) return { completed: 0, total: 1, percent: 0 };
-    var total = 0;
+    var lessonIds = [];
     (course.sections || []).forEach(function (s) {
-      total += (s.lessons || []).length;
+      (s.lessons || []).forEach(function (lesson) {
+        if (lesson.id) lessonIds.push(lesson.id);
+      });
     });
-    if (total === 0) total = 1;
+    lessonIds = Array.from(new Set(lessonIds));
+    var total = lessonIds.length;
     var enr = getEnrollmentForCourse(course.id);
-    var comp = enr && Array.isArray(enr.completedLessonIds) ? enr.completedLessonIds.length : 0;
-    var pct = Math.min(100, Math.round((comp / total) * 100));
+    var validLessonIds = new Set(lessonIds);
+    var comp = enr && Array.isArray(enr.completedLessonIds)
+      ? new Set(enr.completedLessonIds.filter(function (id) { return validLessonIds.has(id); })).size
+      : 0;
+    var pct = total ? Math.min(100, Math.round((comp / total) * 100)) : 0;
     return { completed: comp, total: total, percent: pct };
   }
 
-  function toggleLessonComplete(courseId, lessonId) {
-    var list = getEnrollments();
-    var enr = list.find(function (e) { return e.courseId === courseId; });
-    if (!enr) {
-      enr = {
-        courseId: courseId,
-        userId: getUser().id || "user-1",
-        purchasedAt: "2026-11-08",
-        completedLessonIds: [],
-        paymentMethod: "Direct Apply"
-      };
-      list.push(enr);
-    }
-    var idx = enr.completedLessonIds.indexOf(lessonId);
-    if (idx === -1) {
-      enr.completedLessonIds.push(lessonId);
-    } else {
-      enr.completedLessonIds.splice(idx, 1);
-    }
+  function setLessonProgress(courseId, completedLessonIds, totalLessons) {
+    var list = getEnrollments().map(function (enrollment) {
+      if (enrollment.courseId !== courseId) return enrollment;
+      return Object.assign({}, enrollment, {
+        completedLessonIds: Array.isArray(completedLessonIds) ? completedLessonIds : [],
+        totalLessons: Number(totalLessons) || 0
+      });
+    });
     writeStorage(KEYS.ENROLLMENTS, list);
-    return getCourseProgress(courseId);
   }
 
   /* Liked Courses (Point 15 & 16) */
@@ -889,7 +738,7 @@
     var user = getUser();
     var arr = Array.isArray(user.yearlyActivityHours) && user.yearlyActivityHours.length >= 364
       ? user.yearlyActivityHours.slice()
-      : FindIt.seed.DEFAULT_USER.yearlyActivityHours.slice();
+      : new Array(546).fill(0);
     arr[arr.length - 1] = Math.max(0, Number(hoursVal) || 0);
     user.yearlyActivityHours = arr;
     writeStorage(KEYS.USER, user);
@@ -908,11 +757,11 @@
     var item = {
       id: "rev-" + Date.now(),
       courseId: courseId,
-      userId: user.id || "user-1",
+      userId: user.id,
       userName: user.name || "Student",
       rating: Math.min(5, Math.max(1, Number(rating) || 5)),
       text: String(text || "").trim(),
-      createdAt: "2026-11-08",
+      createdAt: new Date().toISOString().slice(0, 10),
       verifiedBuyer: true,
       creatorReply: null
     };
@@ -936,15 +785,14 @@
     initSeed: initSeed,
     getUser: getUser,
     updateUser: updateUser,
+    hydrateFromServer: hydrateFromServer,
     getCourses: getCourses,
+    replaceCourses: replaceCourses,
     getCourseBySlugOrId: getCourseBySlugOrId,
-    registerOrUpdateTeacherCourse: registerOrUpdateTeacherCourse,
     getEnrollments: getEnrollments,
     getEnrollmentForCourse: getEnrollmentForCourse,
-    applyForCourse: applyForCourse,
-    removeEnrollment: removeEnrollment,
     getCourseProgress: getCourseProgress,
-    toggleLessonComplete: toggleLessonComplete,
+    setLessonProgress: setLessonProgress,
     getLikedIds: getLikedIds,
     isCourseLiked: isCourseLiked,
     toggleLikeCourse: toggleLikeCourse,

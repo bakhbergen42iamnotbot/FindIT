@@ -11,12 +11,6 @@
   <link rel="stylesheet" href="/css/marketplace.css">
 </head><body>
   
-  <div class="top-loading-bar-wrap" aria-hidden="true">
-    <div class="top-loading-bar" id="top-loading-bar"></div>
-  </div>
-  <div class="findit-scroll-progress" id="findit-scroll-progress" aria-hidden="true"></div>
-
-  
   <div class="login-gate-overlay" id="login-gate-overlay" role="dialog" aria-modal="true" aria-labelledby="login-gate-title">
     <div class="login-card">
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -47,15 +41,15 @@
         <div class="row g-3">
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-bold" for="lg-email" data-i18n="auth.email">Email manzil</label>
-            <input type="email" id="lg-email" name="email" class="form-control" value="baxbergen2010@gmail.com" required>
+            <input type="email" id="lg-email" name="email" class="form-control" autocomplete="username" required>
           </div>
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-bold" for="lg-username" data-i18n="auth.username">Foydalanuvchi nomi (Username)</label>
-            <input type="text" id="lg-username" name="username" class="form-control" value="Baqbergen Xojanbergenov" required>
+            <input type="text" id="lg-username" name="username" class="form-control" autocomplete="name" required>
           </div>
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-bold" for="lg-password" data-i18n="auth.password">Parol</label>
-            <input type="password" id="lg-password" name="password" class="form-control" value="findit2026" required>
+            <input type="password" id="lg-password" name="password" class="form-control" autocomplete="current-password" required>
           </div>
 
           
@@ -79,16 +73,9 @@
             <label class="form-label small fw-bold" for="lg-past-students" data-i18n="auth.past_students">Avvalgi o'quvchilaringiz natijalari (Kurs kartochkasida ko'rinadi)</label>
             <input type="text" id="lg-past-students" name="pastStudentsResult" class="form-control" value="94% o'quvchilar IELTS 7.5+ va A+ natija qayd etdi (2026)" placeholder="e.g. 94% scored Band 7.5+ / A+ in 2026">
           </div>
-          <div class="col-12 col-sm-6">
-            <label class="form-label small fw-bold" for="lg-card" data-i18n="auth.card">To'lov qabul qilish kartasi (Uzcard / Humo)</label>
-            <input type="text" id="lg-card" name="paymentCard" class="form-control" value="8600 4921 •••• 7814" placeholder="8600 •••• •••• ••••">
-          </div>
-          <div class="col-12 col-sm-6">
-            <label class="form-label small fw-bold" for="lg-price" data-i18n="auth.course_price">Kurs narxi (so'm)</label>
-            <input type="number" id="lg-price" name="coursePrice" class="form-control" value="420000" min="50000" step="10000">
-          </div>
         </div>
 
+        <div id="login-error-feedback" class="alert alert-danger d-none mt-3 mb-0" role="alert" aria-live="assertive"></div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
           <div class="small text-muted" data-i18n="auth.hint">Ma'lumotlarni to'ldirib asosiy menyuga o'ting</div>
           <button type="submit" class="btn btn-primary rounded-pill px-4 py-2" id="login-submit-btn" data-i18n="auth.submit">Platformaga kirish →</button>
@@ -219,7 +206,7 @@
       
       <div class="sidebar__footer">
         <ul class="nav flex-column">
-          <li class="nav-item">
+          <li class="nav-item d-none" id="sidebar-admin-item">
             <a class="nav-link" href="#/admin" data-nav="admin">
               <span class="nav-link__inner">
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">

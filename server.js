@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { DatabaseSync } = require("node:sqlite");
+const vm = require("node:vm");
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -20,13 +21,16 @@ const app = express();
 app.set("trust proxy", 1);
 
 const PORT = Number(process.env.PORT) || 3000;
+const PAYMENT_INSTRUCTIONS = String(process.env.PAYMENT_INSTRUCTIONS || "").trim();
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET must be configured in production.");
+}
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex");
-const ADMIN_API_KEY = process.env.ADMIN_API_KEY || crypto.randomBytes(32).toString("hex");
 
 const dataDir = path.join(__dirname, "data");
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
-const db = new DatabaseSync(path.join(dataDir, "findit.sqlite"));
+const db = new DatabaseSync(process.env.FINDIT_DATABASE_PATH || path.join(dataDir, "findit.sqlite"));
 db.exec("PRAGMA journal_mode = WAL;");
 db.exec("PRAGMA foreign_keys = ON;");
 
@@ -56,7 +60,32 @@ db.exec(`
     purchased_at TEXT NOT NULL,
     payment_method TEXT NOT NULL,
     completed_lessons_json TEXT DEFAULT '[]',
+    total_lessons INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, course_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS course_completions (
+    user_id TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    completed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, course_id, lesson_id),
+    FOREIGN KEY (user_id, course_id) REFERENCES enrollments(user_id, course_id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    preference_key TEXT NOT NULL,
+    preference_value TEXT NOT NULL,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, preference_key)
+  );
+
+  CREATE TABLE IF NOT EXISTS user_activity (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    activity_date TEXT NOT NULL,
+    hours REAL NOT NULL CHECK (hours >= 0 AND hours <= 24),
+    PRIMARY KEY (user_id, activity_date)
   );
 
   CREATE TABLE IF NOT EXISTS likes (
@@ -83,7 +112,69 @@ db.exec(`
     details TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS login_attempts (
+    email TEXT PRIMARY KEY,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_at TEXT,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS courses (
+    id TEXT PRIMARY KEY,
+    slug TEXT UNIQUE NOT NULL,
+    creator_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    price INTEGER NOT NULL CHECK (price > 0),
+    subscription_price INTEGER NOT NULL DEFAULT 0 CHECK (subscription_price >= 0),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'rejected')),
+    content_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS payments (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id TEXT NOT NULL,
+    payment_type TEXT NOT NULL CHECK (payment_type IN ('purchase', 'subscription')),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('Payme', 'Click Up', 'Uzum Bank')),
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'rejected')),
+    payment_reference TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id TEXT NOT NULL,
+    payment_id TEXT NOT NULL UNIQUE REFERENCES payments(id),
+    status TEXT NOT NULL CHECK (status IN ('active', 'expired', 'cancelled')),
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
 `);
+
+const enrollmentColumns = db.prepare("PRAGMA table_info(enrollments)").all().map((column) => column.name);
+if (!enrollmentColumns.includes("total_lessons")) {
+  db.exec("ALTER TABLE enrollments ADD COLUMN total_lessons INTEGER NOT NULL DEFAULT 0");
+}
+if (!enrollmentColumns.includes("access_type")) {
+  db.exec("ALTER TABLE enrollments ADD COLUMN access_type TEXT NOT NULL DEFAULT 'lifetime'");
+}
+if (!enrollmentColumns.includes("expires_at")) {
+  db.exec("ALTER TABLE enrollments ADD COLUMN expires_at TEXT");
+}
+
+const seedWindow = { FindIt: {} };
+vm.runInNewContext(
+  fs.readFileSync(path.join(__dirname, "public", "js", "seed-store.js"), "utf8"),
+  { window: seedWindow },
+  { filename: "public/js/seed-store.js" }
+);
+const BUILT_IN_COURSES = seedWindow.FindIt.seed.COURSES;
 
 app.use(
   helmet({
@@ -136,32 +227,230 @@ const aiLimiter = rateLimit({
 
 app.use("/api/", apiLimiter);
 
-function maskCardNumber(rawCard) {
-  const digits = String(rawCard || "").replace(/\D/g, "");
-  if (digits.length < 8) return "8600 •••• •••• 7814";
-  return `${digits.slice(0, 4)} •••• •••• ${digits.slice(-4)}`;
-}
-
 function computeInitials(name) {
   const parts = String(name || "FindIT User").trim().split(/\s+/);
   return ((parts[0]?.[0] || "F") + (parts[1]?.[0] || "I")).toUpperCase();
 }
 
-function verifyAdminKey(req, res, next) {
-  const provided = String(req.headers["x-admin-key"] || "");
-  const hashProvided = crypto.createHash("sha256").update(provided).digest();
-  const hashActual = crypto.createHash("sha256").update(ADMIN_API_KEY).digest();
-
-  if (!provided || !crypto.timingSafeEqual(hashProvided, hashActual)) {
+function requireAdmin(req, res, next) {
+  const user = getAuthenticatedUser(req);
+  if (!user || user.role !== "admin") {
     db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
       "UNAUTHORIZED_ADMIN_ATTEMPT",
       req.ip,
-      "Invalid X-Admin-Key"
+      "Admin endpoint denied"
     );
-    return res.status(403).json({ error: "Forbidden: Invalid Admin Key" });
+    return res.status(403).json({ error: "Forbidden" });
   }
+  req.adminUser = user;
   next();
 }
+
+function requireAuthenticatedUser(req, res, next) {
+  const user = getAuthenticatedUser(req);
+  if (!user) return res.status(401).json({ error: "Authentication required" });
+  req.authenticatedUser = user;
+  next();
+}
+
+const ACTIVITY_DAYS = 546;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatUtcDate(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function getActivityWindow() {
+  const end = new Date();
+  end.setUTCHours(0, 0, 0, 0);
+  const start = new Date(end.getTime() - (ACTIVITY_DAYS - 1) * DAY_MS);
+  return { start, end };
+}
+
+function saveActivityHours(userId, hours) {
+  const values = Array.isArray(hours) ? hours.slice(-ACTIVITY_DAYS) : [];
+  const { start, end } = getActivityWindow();
+  const startDate = formatUtcDate(start);
+  const endDate = formatUtcDate(end);
+  db.prepare("DELETE FROM user_activity WHERE user_id = ? AND activity_date BETWEEN ? AND ?")
+    .run(userId, startDate, endDate);
+
+  const insertActivity = db.prepare(
+    "INSERT INTO user_activity (user_id, activity_date, hours) VALUES (?, ?, ?)"
+  );
+  const firstIndex = ACTIVITY_DAYS - values.length;
+  for (let i = 0; i < values.length; i += 1) {
+    const activityHours = Math.max(0, Math.min(24, Number(values[i]) || 0));
+    if (activityHours === 0) continue;
+    const activityDate = new Date(start.getTime() + (firstIndex + i) * DAY_MS);
+    insertActivity.run(userId, formatUtcDate(activityDate), activityHours);
+  }
+}
+
+function getActivityHours(userId) {
+  const { start, end } = getActivityWindow();
+  const startDate = formatUtcDate(start);
+  const endDate = formatUtcDate(end);
+  const hours = new Array(ACTIVITY_DAYS).fill(0);
+  const rows = db.prepare(
+    "SELECT activity_date, hours FROM user_activity WHERE user_id = ? AND activity_date BETWEEN ? AND ?"
+  ).all(userId, startDate, endDate);
+  for (const row of rows) {
+    const index = Math.floor((Date.parse(`${row.activity_date}T00:00:00Z`) - start.getTime()) / DAY_MS);
+    if (index >= 0 && index < ACTIVITY_DAYS) hours[index] = row.hours;
+  }
+  return hours;
+}
+
+function setUserPreference(userId, key, value, insertOnly = false) {
+  const sql = insertOnly
+    ? "INSERT OR IGNORE INTO user_preferences (user_id, preference_key, preference_value) VALUES (?, ?, ?)"
+    : `INSERT INTO user_preferences (user_id, preference_key, preference_value)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id, preference_key) DO UPDATE SET
+         preference_value = excluded.preference_value,
+         updated_at = CURRENT_TIMESTAMP`;
+  db.prepare(sql).run(userId, key, JSON.stringify(value));
+}
+
+function getCourseById(courseId) {
+  const storedCourse = db.prepare("SELECT content_json FROM courses WHERE id = ?").get(courseId);
+  if (storedCourse) return JSON.parse(storedCourse.content_json);
+  return BUILT_IN_COURSES.find((course) => course.id === courseId) || null;
+}
+
+function getCourseLessonIds(course) {
+  return new Set((course?.sections || []).flatMap((section) =>
+    (section.lessons || []).map((lesson) => lesson.id)
+  ));
+}
+
+function getUserPreferences(userId) {
+  const preferences = {};
+  const rows = db.prepare(
+    "SELECT preference_key, preference_value FROM user_preferences WHERE user_id = ?"
+  ).all(userId);
+  for (const row of rows) {
+    try {
+      preferences[row.preference_key] = JSON.parse(row.preference_value);
+    } catch (error) {
+      console.warn(`Ignoring invalid stored preference "${row.preference_key}" for user ${userId}.`);
+    }
+  }
+  return preferences;
+}
+
+function migrateLegacyUserData() {
+  const legacyEnrollments = db.prepare(
+    "SELECT user_id, course_id, completed_lessons_json FROM enrollments WHERE completed_lessons_json IS NOT NULL AND completed_lessons_json != '[]'"
+  ).all();
+  const insertCompletion = db.prepare(
+    "INSERT OR IGNORE INTO course_completions (user_id, course_id, lesson_id) VALUES (?, ?, ?)"
+  );
+  const clearLegacyCompletions = db.prepare(
+    "UPDATE enrollments SET completed_lessons_json = '[]' WHERE user_id = ? AND course_id = ?"
+  );
+  for (const enrollment of legacyEnrollments) {
+    const course = getCourseById(enrollment.course_id);
+    const validLessonIds = getCourseLessonIds(course);
+    let lessonIds;
+    try {
+      lessonIds = JSON.parse(enrollment.completed_lessons_json);
+    } catch (error) {
+      console.warn(`Skipping invalid legacy completion data for ${enrollment.user_id}/${enrollment.course_id}.`);
+      continue;
+    }
+    if (!Array.isArray(lessonIds)) continue;
+    for (const lessonId of lessonIds) {
+      if (typeof lessonId === "string" && validLessonIds.has(lessonId)) {
+        insertCompletion.run(enrollment.user_id, enrollment.course_id, lessonId);
+      }
+    }
+    clearLegacyCompletions.run(enrollment.user_id, enrollment.course_id);
+  }
+
+  const users = db.prepare("SELECT id, major, state_json FROM users").all();
+  for (const user of users) {
+    if (user.major) setUserPreference(user.id, "major", user.major, true);
+
+    let legacyState;
+    try {
+      legacyState = JSON.parse(user.state_json || "{}");
+    } catch (error) {
+      console.warn(`Skipping invalid legacy profile state for user ${user.id}.`);
+      continue;
+    }
+    if (!legacyState || typeof legacyState !== "object" || Array.isArray(legacyState)) continue;
+
+    if (legacyState.notifications) setUserPreference(user.id, "notifications", legacyState.notifications, true);
+    if (legacyState.videoDefaults) setUserPreference(user.id, "videoDefaults", legacyState.videoDefaults, true);
+    if (Array.isArray(legacyState.yearlyActivityHours)) {
+      const existingActivity = db.prepare("SELECT COUNT(*) AS count FROM user_activity WHERE user_id = ?").get(user.id).count;
+      if (!existingActivity) saveActivityHours(user.id, legacyState.yearlyActivityHours);
+    }
+
+    if (legacyState.notifications || legacyState.videoDefaults || Array.isArray(legacyState.yearlyActivityHours)) {
+      const cleanState = { certificates: legacyState.certificates };
+      db.prepare("UPDATE users SET state_json = ? WHERE id = ?").run(JSON.stringify(cleanState), user.id);
+    }
+  }
+}
+
+function getCompletedLessonIds(userId, courseId) {
+  return db.prepare(
+    "SELECT lesson_id FROM course_completions WHERE user_id = ? AND course_id = ? ORDER BY completed_at, lesson_id"
+  ).all(userId, courseId).map((row) => row.lesson_id);
+}
+
+function buildUserState(userRow) {
+  db.prepare(`
+    UPDATE subscriptions SET status = 'expired'
+    WHERE user_id = ? AND status = 'active' AND julianday(ends_at) <= julianday('now')
+  `).run(userRow.id);
+  const enrollments = db.prepare(`
+    SELECT * FROM enrollments
+    WHERE user_id = ? AND (
+      access_type = 'lifetime' OR
+      (access_type = 'subscription' AND julianday(expires_at) > julianday('now'))
+    )
+    ORDER BY purchased_at DESC
+  `).all(userRow.id).flatMap((enrollment) => {
+    const course = getCourseById(enrollment.course_id);
+    if (!course) return [];
+    const validLessonIds = getCourseLessonIds(course);
+    const completedLessonIds = getCompletedLessonIds(enrollment.user_id, enrollment.course_id)
+      .filter((lessonId) => validLessonIds.has(lessonId));
+    return [{
+      courseId: enrollment.course_id,
+      userId: enrollment.user_id,
+      purchasedAt: enrollment.purchased_at,
+      paymentMethod: enrollment.payment_method,
+      totalLessons: validLessonIds.size,
+      completedLessonIds
+    }];
+  });
+  const likedIds = db.prepare("SELECT course_id FROM likes WHERE user_id = ?").all(userRow.id)
+    .map((like) => like.course_id);
+  const subscriptions = db.prepare(`
+    SELECT id, course_id AS courseId, status, starts_at AS startsAt, ends_at AS endsAt
+    FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC
+  `).all(userRow.id);
+  const payments = db.prepare(`
+    SELECT id, course_id AS courseId, payment_type AS type, payment_method AS method,
+      amount, status, created_at AS createdAt
+    FROM payments WHERE user_id = ? ORDER BY created_at DESC
+  `).all(userRow.id);
+  return {
+    authenticated: true,
+    user: sanitizeUserForClient(userRow),
+    enrollments,
+    likedIds,
+    subscriptions,
+    payments
+  };
+}
+
+if (enrollmentColumns.includes("completed_lessons_json")) migrateLegacyUserData();
 
 function getAuthenticatedUser(req) {
   const token = req.cookies?.findit_token;
@@ -176,6 +465,7 @@ function getAuthenticatedUser(req) {
 
 function sanitizeUserForClient(row) {
   if (!row) return null;
+  const preferences = getUserPreferences(row.id);
   let extra = {};
   try {
     extra = JSON.parse(row.state_json || "{}");
@@ -188,37 +478,34 @@ function sanitizeUserForClient(row) {
     name: row.name,
     handle: row.handle,
     initials: row.initials,
-    major: row.major,
+    major: preferences.major || row.major,
     subjectCert: row.subject_cert,
     honors: row.honors,
     pastStudentsResult: row.past_students_result,
-    paymentCard: row.payment_card_masked,
-    coursePrice: row.course_price,
     theme: row.theme,
-    notifications: extra.notifications || { courseUpdates: true, studentReviews: true, dailyReminders: true },
-    videoDefaults: extra.videoDefaults || { autoplayPreview: true, defaultQuality: "1080p HD" },
+    preferences,
+    notifications: preferences.notifications || { courseUpdates: true, studentReviews: true, dailyReminders: true },
+    videoDefaults: preferences.videoDefaults || { autoplayPreview: true, defaultQuality: "1080p HD" },
     certificates: extra.certificates || undefined,
-    yearlyActivityHours: extra.yearlyActivityHours || undefined
+    yearlyActivityHours: getActivityHours(row.id)
   };
 }
 
 const loginSchema = z.object({
   email: z.string().email().max(120),
   username: z.string().min(2).max(80),
-  password: z.string().min(4).max(128),
+  password: z.string().min(1).max(128),
   role: z.enum(["student", "teacher"]).default("student"),
   major: z.string().max(120).optional().default("Computer Science & Engineering"),
   subjectCert: z.string().max(140).optional().default(""),
   honors: z.string().max(160).optional().default(""),
-  pastStudentsResult: z.string().max(180).optional().default(""),
-  paymentCard: z.string().max(40).optional().default(""),
-  coursePrice: z.coerce.number().min(50000).max(20000000).optional().default(420000)
+  pastStudentsResult: z.string().max(180).optional().default("")
 });
 
 const syncSchema = z.object({
   user: z
     .object({
-      role: z.enum(["student", "teacher"]).optional(),
+      major: z.string().trim().min(1).max(120).optional(),
       theme: z.enum(["light", "dark"]).optional(),
       notifications: z
         .object({
@@ -237,17 +524,6 @@ const syncSchema = z.object({
       yearlyActivityHours: z.array(z.number().min(0).max(24)).max(600).optional()
     })
     .optional(),
-  enrollments: z
-    .array(
-      z.object({
-        courseId: z.string().min(1).max(64),
-        purchasedAt: z.string().max(20).optional(),
-        paymentMethod: z.string().max(32).optional(),
-        completedLessonIds: z.array(z.string().max(64)).max(200).optional()
-      })
-    )
-    .max(200)
-    .optional(),
   likedIds: z.array(z.string().max(64)).max(200).optional()
 });
 
@@ -256,25 +532,55 @@ const aiDelegateSchema = z.object({
   payload: z.string().min(1).max(400)
 });
 
-app.post("/api/auth/login", authLimiter, async (req, res) => {
+const courseCreateSchema = z.object({
+  title: z.string().trim().min(4).max(120),
+  category: z.string().trim().min(2).max(60),
+  shortDesc: z.string().trim().min(20).max(500),
+  price: z.number().int().min(50000).max(20000000),
+  subscriptionPrice: z.number().int().min(0).max(20000000).default(0),
+  sections: z.array(z.object({
+    title: z.string().trim().min(2).max(120),
+    lessons: z.array(z.object({
+      title: z.string().trim().min(2).max(160),
+      type: z.enum(["video", "text", "pdf"]).default("text"),
+      durationMin: z.number().int().min(1).max(600).default(25),
+      content: z.string().max(1000).default("")
+    })).min(1).max(50)
+  })).min(1).max(20)
+}).superRefine((course, context) => {
+  const lessonCount = course.sections.reduce((total, section) => total + section.lessons.length, 0);
+  if (lessonCount > 200) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["sections"], message: "A course can contain at most 200 lessons." });
+  }
+});
+
+const paymentSchema = z.object({
+  courseId: z.string().min(1).max(64),
+  type: z.enum(["purchase", "subscription"]).default("purchase"),
+  method: z.enum(["Payme", "Click Up", "Uzum Bank"])
+});
+
+app.post(["/api/auth/login", "/api/auth/register"], authLimiter, async (req, res) => {
   try {
     const parsed = loginSchema.parse(req.body);
     const emailLower = parsed.email.toLowerCase().trim();
     const existing = db.prepare("SELECT * FROM users WHERE email = ?").get(emailLower);
 
-    const handle = parsed.username.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const initials = computeInitials(parsed.username);
-    const maskedCard = maskCardNumber(parsed.paymentCard);
-
     let userId;
     if (!existing) {
+      if (parsed.password.length < 12) {
+        return res.status(400).json({ error: "New accounts require a password of at least 12 characters." });
+      }
+
+      const handle = parsed.username.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const initials = computeInitials(parsed.username);
       userId = "user-" + crypto.randomUUID().slice(0, 8);
       const passwordHash = await bcrypt.hash(parsed.password, 12);
       db.prepare(`
         INSERT INTO users (
           id, email, password_hash, name, handle, initials, role, major,
-          subject_cert, honors, past_students_result, payment_card_masked, course_price
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          subject_cert, honors, past_students_result
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         userId,
         emailLower,
@@ -286,40 +592,68 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
         parsed.major,
         parsed.subjectCert,
         parsed.honors,
-        parsed.pastStudentsResult,
-        maskedCard,
-        parsed.coursePrice
+        parsed.pastStudentsResult
       );
+      setUserPreference(userId, "major", parsed.major);
       db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
         "USER_REGISTER",
         req.ip,
         `Registered ${emailLower} (${parsed.role})`
       );
     } else {
+      const attempt = db.prepare("SELECT failed_attempts, locked_at FROM login_attempts WHERE email = ?").get(emailLower);
+      if (attempt && attempt.locked_at) {
+        return res.status(403).json({
+          error: "This account is permanently blocked after 11 failed password attempts. Contact an administrator.",
+          locked: true,
+          failedAttempts: attempt.failed_attempts
+        });
+      }
+
       const validPass = await bcrypt.compare(parsed.password, existing.password_hash);
       if (!validPass) {
-        return res.status(401).json({ error: "Noto'g'ri parol (Invalid password)" });
+        const updatedAttempt = db.prepare(`
+          INSERT INTO login_attempts (email, failed_attempts)
+          VALUES (?, 1)
+          ON CONFLICT(email) DO UPDATE SET
+            failed_attempts = login_attempts.failed_attempts + 1,
+            updated_at = CURRENT_TIMESTAMP
+          RETURNING failed_attempts
+        `).get(emailLower);
+        const failedAttempts = updatedAttempt.failed_attempts;
+        const locked = failedAttempts > 10;
+
+        if (locked) {
+          db.prepare("UPDATE login_attempts SET locked_at = COALESCE(locked_at, CURRENT_TIMESTAMP) WHERE email = ?").run(emailLower);
+        }
+        db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
+          locked ? "ACCOUNT_PERMANENTLY_BLOCKED" : "INVALID_PASSWORD",
+          req.ip,
+          `${failedAttempts} failed password attempts`
+        );
+
+        return res.status(locked ? 403 : 401).json({
+          error: locked
+            ? "This account is permanently blocked after 11 failed password attempts. Contact an administrator."
+            : failedAttempts === 10
+              ? "Incorrect password. One more failed attempt will permanently block this account."
+              : "Incorrect email or password.",
+          failedAttempts,
+          remainingAttempts: Math.max(0, 11 - failedAttempts),
+          locked
+        });
       }
+
+      const currentAttempt = db.prepare("SELECT failed_attempts, locked_at FROM login_attempts WHERE email = ?").get(emailLower);
+      if (currentAttempt && currentAttempt.locked_at) {
+        return res.status(403).json({
+          error: "This account is permanently blocked after 11 failed password attempts. Contact an administrator.",
+          locked: true,
+          failedAttempts: currentAttempt.failed_attempts
+        });
+      }
+
       userId = existing.id;
-      db.prepare(`
-        UPDATE users SET
-          name = ?, handle = ?, initials = ?, role = ?, major = ?,
-          subject_cert = ?, honors = ?, past_students_result = ?,
-          payment_card_masked = ?, course_price = ?
-        WHERE id = ?
-      `).run(
-        parsed.username.trim(),
-        handle,
-        initials,
-        parsed.role,
-        parsed.major,
-        parsed.subjectCert,
-        parsed.honors,
-        parsed.pastStudentsResult,
-        maskedCard,
-        parsed.coursePrice,
-        userId
-      );
     }
 
     const token = jwt.sign({ userId, role: parsed.role }, JWT_SECRET, {
@@ -334,7 +668,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     });
 
     const userRow = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
-    res.json({ ok: true, user: sanitizeUserForClient(userRow) });
+    res.json({ ok: true, ...buildUserState(userRow) });
   } catch (err) {
     res.status(400).json({ error: err.errors ? err.errors[0].message : "Invalid login request" });
   }
@@ -352,28 +686,204 @@ app.post("/api/auth/logout", (req, res) => {
 app.get("/api/state", (req, res) => {
   const userRow = getAuthenticatedUser(req);
   if (!userRow) return res.json({ authenticated: false });
+  res.json(buildUserState(userRow));
+});
 
-  const enrollments = db
-    .prepare("SELECT * FROM enrollments WHERE user_id = ?")
-    .all(userRow.id)
-    .map((e) => ({
-      courseId: e.course_id,
-      userId: e.user_id,
-      purchasedAt: e.purchased_at,
-      paymentMethod: e.payment_method,
-      completedLessonIds: JSON.parse(e.completed_lessons_json || "[]")
-    }));
-
-  const likedIds = db
-    .prepare("SELECT course_id FROM likes WHERE user_id = ?")
-    .all(userRow.id)
-    .map((l) => l.course_id);
-
+app.get("/api/courses", (req, res) => {
+  const user = getAuthenticatedUser(req);
+  const customCourses = db.prepare(`
+    SELECT content_json, status, creator_id
+    FROM courses
+    WHERE status = 'published' OR creator_id = ? OR ? = 'admin'
+    ORDER BY created_at DESC
+  `).all(user?.id || "", user?.role || "");
   res.json({
-    authenticated: true,
-    user: sanitizeUserForClient(userRow),
-    enrollments,
-    likedIds
+    courses: BUILT_IN_COURSES.concat(customCourses.map((row) => ({
+      ...JSON.parse(row.content_json),
+      status: row.status
+    })))
+  });
+});
+
+app.patch("/api/profile/role", requireAuthenticatedUser, (req, res) => {
+  const parsed = z.object({ role: z.enum(["student", "teacher"]) }).safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid role" });
+  db.prepare("UPDATE users SET role = ? WHERE id = ?").run(parsed.data.role, req.authenticatedUser.id);
+  res.json({ ok: true, user: sanitizeUserForClient(
+    db.prepare("SELECT * FROM users WHERE id = ?").get(req.authenticatedUser.id)
+  ) });
+});
+
+app.post("/api/courses", requireAuthenticatedUser, (req, res) => {
+  if (req.authenticatedUser.role !== "teacher") {
+    return res.status(403).json({ error: "Teacher account required to create courses." });
+  }
+  const parsed = courseCreateSchema.safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+  const courseId = `course-${crypto.randomUUID()}`;
+  const slugBase = parsed.data.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
+  const course = {
+    id: courseId,
+    slug: `${slugBase}-${courseId.slice(-8)}`,
+    title: parsed.data.title,
+    category: parsed.data.category,
+    certificateTarget: parsed.data.category,
+    shortDesc: parsed.data.shortDesc,
+    price: parsed.data.price,
+    subscriptionPrice: parsed.data.subscriptionPrice,
+    creatorId: req.authenticatedUser.id,
+    creatorName: req.authenticatedUser.name,
+    creatorHandle: req.authenticatedUser.handle,
+    teacherHonors: req.authenticatedUser.honors,
+    pastStudentsResult: req.authenticatedUser.past_students_result,
+    rating: 0,
+    reviewCount: 0,
+    subscribers: 0,
+    durationHours: Math.max(1, Math.ceil(parsed.data.sections.reduce(
+      (minutes, section) => minutes + section.lessons.reduce((sum, lesson) => sum + lesson.durationMin, 0), 0
+    ) / 60)),
+    modulesCount: parsed.data.sections.length,
+    level: "Beginner",
+    language: "Uzbek",
+    updatedDate: new Date().toISOString().slice(0, 10),
+    iconType: "custom",
+    sections: parsed.data.sections.map((section) => ({
+      title: section.title,
+      lessons: section.lessons.map((lesson) => ({
+        ...lesson,
+        id: `lesson-${crypto.randomUUID()}`
+      }))
+    })),
+    status: "draft"
+  };
+  db.prepare(`
+    INSERT INTO courses (id, slug, creator_id, price, subscription_price, status, content_json)
+    VALUES (?, ?, ?, ?, ?, 'draft', ?)
+  `).run(
+    course.id,
+    course.slug,
+    req.authenticatedUser.id,
+    course.price,
+    course.subscriptionPrice,
+    JSON.stringify(course)
+  );
+  db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
+    "COURSE_CREATED",
+    req.ip,
+    `Draft course ${course.id} created`
+  );
+  res.status(201).json({ course });
+});
+
+app.put("/api/courses/:courseId/lessons/:lessonId", requireAuthenticatedUser, (req, res) => {
+  const { courseId, lessonId } = req.params;
+  const parsed = z.object({ completed: z.boolean() }).safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid lesson progress update." });
+  const enrollment = db.prepare(`
+    SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ? AND (
+      access_type = 'lifetime' OR
+      (access_type = 'subscription' AND julianday(expires_at) > julianday('now'))
+    )
+  `).get(req.authenticatedUser.id, courseId);
+  if (!enrollment) return res.status(403).json({ error: "An active course enrollment is required." });
+
+  const course = getCourseById(courseId);
+  if (!course || !getCourseLessonIds(course).has(lessonId)) {
+    return res.status(404).json({ error: "Lesson not found in this course." });
+  }
+  if (parsed.data.completed) {
+    db.prepare("INSERT OR IGNORE INTO course_completions (user_id, course_id, lesson_id) VALUES (?, ?, ?)")
+      .run(req.authenticatedUser.id, courseId, lessonId);
+  } else {
+    db.prepare("DELETE FROM course_completions WHERE user_id = ? AND course_id = ? AND lesson_id = ?")
+      .run(req.authenticatedUser.id, courseId, lessonId);
+  }
+  const completedLessonIds = getCompletedLessonIds(req.authenticatedUser.id, courseId)
+    .filter((id) => getCourseLessonIds(course).has(id));
+  const totalLessons = getCourseLessonIds(course).size;
+  res.json({
+    courseId,
+    completedLessonIds,
+    completed: completedLessonIds.length,
+    total: totalLessons,
+    percent: totalLessons ? Math.round((completedLessonIds.length / totalLessons) * 100) : 0
+  });
+});
+
+function hasCourseAccess(userId, courseId) {
+  return Boolean(db.prepare(`
+    SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ? AND (
+      access_type = 'lifetime' OR
+      (access_type = 'subscription' AND julianday(expires_at) > julianday('now'))
+    )
+  `).get(userId, courseId));
+}
+
+app.post("/api/payments", requireAuthenticatedUser, (req, res) => {
+  const parsed = paymentSchema.safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payment request." });
+  if (!PAYMENT_INSTRUCTIONS) {
+    return res.status(503).json({ error: "Payments are not configured. Set PAYMENT_INSTRUCTIONS before accepting orders." });
+  }
+  const course = getCourseById(parsed.data.courseId);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  if (course.creatorId === req.authenticatedUser.id) {
+    return res.status(403).json({ error: "Course creators cannot purchase their own course." });
+  }
+  const storedCourse = db.prepare("SELECT status FROM courses WHERE id = ?").get(course.id);
+  if (storedCourse && storedCourse.status !== "published") {
+    return res.status(404).json({ error: "Course is not available for purchase." });
+  }
+  if (parsed.data.type === "purchase" && hasCourseAccess(req.authenticatedUser.id, course.id)) {
+    return res.status(409).json({ error: "You already have access to this course." });
+  }
+  const amount = parsed.data.type === "subscription"
+    ? Number(course.subscriptionPrice) || 0
+    : Number(course.price) || 0;
+  if (amount < 1) return res.status(400).json({ error: "This course does not offer that payment option." });
+  if (parsed.data.type === "subscription" && db.prepare(`
+    SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ? AND access_type = 'lifetime'
+  `).get(req.authenticatedUser.id, course.id)) {
+    return res.status(409).json({ error: "Lifetime course access is already active." });
+  }
+
+  const pending = db.prepare(`
+    SELECT id, course_id, payment_type, payment_method, amount, status, created_at
+    FROM payments WHERE user_id = ? AND course_id = ? AND payment_type = ? AND status = 'pending'
+  `).get(req.authenticatedUser.id, course.id, parsed.data.type);
+  if (pending && pending.payment_method !== parsed.data.method) {
+    return res.status(409).json({ error: `A pending payment already exists using ${pending.payment_method}.` });
+  }
+  if (pending) return res.status(200).json({ payment: pending, instructions: PAYMENT_INSTRUCTIONS });
+
+  const paymentId = `pay-${crypto.randomUUID()}`;
+  db.prepare(`
+    INSERT INTO payments (id, user_id, course_id, payment_type, payment_method, amount)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    paymentId,
+    req.authenticatedUser.id,
+    course.id,
+    parsed.data.type,
+    parsed.data.method,
+    amount
+  );
+  db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
+    "PAYMENT_CREATED",
+    req.ip,
+    `Pending ${parsed.data.type} payment ${paymentId}`
+  );
+  res.status(201).json({
+    payment: {
+      id: paymentId,
+      courseId: course.id,
+      type: parsed.data.type,
+      method: parsed.data.method,
+      amount,
+      status: "pending"
+    },
+    instructions: PAYMENT_INSTRUCTIONS
   });
 });
 
@@ -385,38 +895,37 @@ app.post("/api/sync", (req, res) => {
   if (!parsedResult.success) {
     return res.status(400).json({ error: "Invalid sync payload" });
   }
-  const { user, enrollments, likedIds } = parsedResult.data;
+  const { user, likedIds } = parsedResult.data;
 
   db.exec("BEGIN");
   try {
     if (user) {
-      const stateJson = JSON.stringify({
-        notifications: user.notifications,
-        videoDefaults: user.videoDefaults,
-        certificates: user.certificates,
-        yearlyActivityHours: user.yearlyActivityHours
-      });
-      db.prepare("UPDATE users SET role = ?, theme = ?, state_json = ? WHERE id = ?").run(
-        user.role === "teacher" ? "teacher" : "student",
-        user.theme === "dark" ? "dark" : "light",
-        stateJson,
-        userRow.id
-      );
-    }
-
-    if (Array.isArray(enrollments)) {
-      db.prepare("DELETE FROM enrollments WHERE user_id = ?").run(userRow.id);
-      const ins = db.prepare(
-        "INSERT INTO enrollments (user_id, course_id, purchased_at, payment_method, completed_lessons_json) VALUES (?, ?, ?, ?, ?)"
-      );
-      for (const enr of enrollments) {
-        ins.run(
-          userRow.id,
-          enr.courseId,
-          enr.purchasedAt || "2026-11-08",
-          enr.paymentMethod || "Payme",
-          JSON.stringify(enr.completedLessonIds || [])
-        );
+      if (user.theme !== undefined) {
+        db.prepare("UPDATE users SET theme = ? WHERE id = ?").run(user.theme, userRow.id);
+      }
+      if (user.certificates !== undefined) {
+        db.prepare("UPDATE users SET state_json = ? WHERE id = ?")
+          .run(JSON.stringify({ certificates: user.certificates }), userRow.id);
+      }
+      if (user.major !== undefined) {
+        db.prepare("UPDATE users SET major = ? WHERE id = ?").run(user.major, userRow.id);
+        setUserPreference(userRow.id, "major", user.major);
+      }
+      if (user.notifications !== undefined) {
+        setUserPreference(userRow.id, "notifications", Object.assign({
+          courseUpdates: true,
+          studentReviews: true,
+          dailyReminders: true
+        }, user.notifications));
+      }
+      if (user.videoDefaults !== undefined) {
+        setUserPreference(userRow.id, "videoDefaults", Object.assign({
+          autoplayPreview: true,
+          defaultQuality: "1080p HD"
+        }, user.videoDefaults));
+      }
+      if (user.yearlyActivityHours !== undefined) {
+        saveActivityHours(userRow.id, user.yearlyActivityHours);
       }
     }
 
@@ -453,7 +962,115 @@ app.post("/api/ai/delegate", aiLimiter, async (req, res) => {
   }
 });
 
-app.get("/api/admin/overview", verifyAdminKey, (req, res) => {
+app.post("/api/admin/payments/:paymentId/confirm", requireAdmin, (req, res) => {
+  const parsed = z.object({
+    paymentReference: z.string().trim().min(4).max(120)
+  }).safeParse(req.body || {});
+  if (!parsed.success) return res.status(400).json({ error: "A verified provider transaction reference is required." });
+
+  const payment = db.prepare("SELECT * FROM payments WHERE id = ?").get(req.params.paymentId);
+  if (!payment) return res.status(404).json({ error: "Payment not found." });
+  if (payment.status === "paid") {
+    if (payment.payment_reference === parsed.data.paymentReference) {
+      return res.json({ ok: true, paymentId: payment.id, status: "paid", duplicate: true });
+    }
+    return res.status(409).json({ error: "Payment was already confirmed with a different reference." });
+  }
+  if (payment.status !== "pending") return res.status(409).json({ error: "Payment is not pending." });
+  if (db.prepare("SELECT 1 FROM payments WHERE payment_reference = ?").get(parsed.data.paymentReference)) {
+    return res.status(409).json({ error: "This provider transaction reference has already been used." });
+  }
+  const alreadyEnrolled = hasCourseAccess(payment.user_id, payment.course_id);
+
+  db.exec("BEGIN");
+  try {
+    db.prepare(`
+      UPDATE payments SET status = 'paid', payment_reference = ?, confirmed_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND status = 'pending'
+    `).run(parsed.data.paymentReference, payment.id);
+
+    if (payment.payment_type === "purchase") {
+      db.prepare(`
+        INSERT INTO enrollments (user_id, course_id, purchased_at, payment_method, completed_lessons_json, total_lessons, access_type)
+        VALUES (?, ?, ?, ?, '[]', 0, 'lifetime')
+        ON CONFLICT(user_id, course_id) DO UPDATE SET
+          purchased_at = excluded.purchased_at,
+          payment_method = excluded.payment_method,
+          access_type = 'lifetime',
+          expires_at = NULL
+      `).run(payment.user_id, payment.course_id, new Date().toISOString().slice(0, 10), payment.payment_method);
+    } else {
+      const current = db.prepare(`
+        SELECT ends_at FROM subscriptions
+        WHERE user_id = ? AND course_id = ? AND status = 'active'
+        ORDER BY ends_at DESC LIMIT 1
+      `).get(payment.user_id, payment.course_id);
+      const now = new Date();
+      const start = current && Date.parse(current.ends_at) > now.getTime() ? new Date(current.ends_at) : now;
+      const end = new Date(start);
+      const originalDay = end.getUTCDate();
+      end.setUTCDate(1);
+      end.setUTCMonth(end.getUTCMonth() + 1);
+      const finalDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+      end.setUTCDate(Math.min(originalDay, finalDay));
+      const subscriptionId = `sub-${crypto.randomUUID()}`;
+      const startsAt = start.toISOString();
+      const endsAt = end.toISOString();
+      db.prepare(`
+        INSERT INTO subscriptions (id, user_id, course_id, payment_id, status, starts_at, ends_at)
+        VALUES (?, ?, ?, ?, 'active', ?, ?)
+      `).run(subscriptionId, payment.user_id, payment.course_id, payment.id, startsAt, endsAt);
+      db.prepare(`
+        INSERT INTO enrollments (user_id, course_id, purchased_at, payment_method, completed_lessons_json, total_lessons, access_type, expires_at)
+        VALUES (?, ?, ?, ?, '[]', 0, 'subscription', ?)
+        ON CONFLICT(user_id, course_id) DO UPDATE SET
+          payment_method = excluded.payment_method,
+          access_type = CASE WHEN enrollments.access_type = 'lifetime' THEN 'lifetime' ELSE 'subscription' END,
+          expires_at = CASE WHEN enrollments.access_type = 'lifetime' THEN NULL ELSE excluded.expires_at END
+      `).run(payment.user_id, payment.course_id, now.toISOString().slice(0, 10), payment.payment_method, endsAt);
+    }
+
+    if (!alreadyEnrolled) {
+      const courseRow = db.prepare("SELECT content_json FROM courses WHERE id = ?").get(payment.course_id);
+      if (courseRow) {
+        const course = JSON.parse(courseRow.content_json);
+        course.subscribers = (Number(course.subscribers) || 0) + 1;
+        db.prepare("UPDATE courses SET content_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+          .run(JSON.stringify(course), payment.course_id);
+      }
+    }
+
+    db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
+      "PAYMENT_CONFIRMED",
+      req.ip,
+      `Confirmed payment ${payment.id}`
+    );
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    console.error("Payment confirmation failed.", error);
+    return res.status(500).json({ error: "Payment confirmation failed." });
+  }
+  res.json({ ok: true, paymentId: payment.id, status: "paid" });
+});
+
+app.post("/api/admin/courses/:courseId/publish", requireAdmin, (req, res) => {
+  const courseRow = db.prepare("SELECT content_json FROM courses WHERE id = ?").get(req.params.courseId);
+  if (!courseRow) return res.status(404).json({ error: "Course not found." });
+  const course = JSON.parse(courseRow.content_json);
+  course.status = "published";
+  db.prepare(`
+    UPDATE courses SET status = 'published', content_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+  `).run(JSON.stringify(course), req.params.courseId);
+  db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
+    "COURSE_PUBLISHED",
+    req.ip,
+    `Published course ${req.params.courseId}`
+  );
+  res.json({ ok: true, course });
+});
+
+app.get("/api/admin/overview", requireAdmin, (req, res) => {
   db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
     "ADMIN_OVERVIEW",
     req.ip,
@@ -462,28 +1079,54 @@ app.get("/api/admin/overview", verifyAdminKey, (req, res) => {
 
   const users = db
     .prepare(
-      "SELECT id, email, name, role, major, subject_cert, payment_card_masked, course_price, created_at FROM users ORDER BY created_at DESC"
+      "SELECT id, email, name, role, major, subject_cert, created_at FROM users ORDER BY created_at DESC"
     )
     .all();
   const totalEnrollments = db.prepare("SELECT COUNT(*) as count FROM enrollments").get().count;
   const totalLikes = db.prepare("SELECT COUNT(*) as count FROM likes").get().count;
   const auditLogs = db.prepare("SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 30").all();
+  const payments = db.prepare(`
+    SELECT p.id, p.course_id, p.user_id, u.email, u.name, p.payment_type, p.payment_method,
+      p.amount, p.status, p.created_at
+    FROM payments p JOIN users u ON u.id = p.user_id
+    ORDER BY p.created_at DESC LIMIT 100
+  `).all();
+  const courses = db.prepare(`
+    SELECT c.id, c.content_json, c.status, c.price, c.subscription_price, u.name AS creator_name
+    FROM courses c JOIN users u ON u.id = c.creator_id
+    ORDER BY c.created_at DESC LIMIT 100
+  `).all().map((course) => ({
+    id: course.id,
+    title: JSON.parse(course.content_json).title,
+    status: course.status,
+    price: course.price,
+    subscription_price: course.subscription_price,
+    creator_name: course.creator_name
+  }));
 
   res.json({
     status: "OK",
     metrics: {
       registeredUsers: users.length,
       totalEnrollments,
-      totalLikes
+      totalLikes,
+      pendingPayments: payments.filter((payment) => payment.status === "pending").length,
+      pendingCourses: courses.filter((course) => course.status === "draft").length
     },
     users,
+    payments,
+    courses,
     auditLogs
   });
 });
 
-app.delete("/api/admin/users/:id", verifyAdminKey, (req, res) => {
+app.delete("/api/admin/users/:id", requireAdmin, (req, res) => {
   const targetId = String(req.params.id || "").slice(0, 64);
+  if (db.prepare("SELECT 1 FROM courses WHERE creator_id = ? LIMIT 1").get(targetId)) {
+    return res.status(409).json({ error: "Transfer or archive this teacher's courses before deleting the account." });
+  }
   db.prepare("DELETE FROM enrollments WHERE user_id = ?").run(targetId);
+  db.prepare("DELETE FROM course_completions WHERE user_id = ?").run(targetId);
   db.prepare("DELETE FROM likes WHERE user_id = ?").run(targetId);
   const info = db.prepare("DELETE FROM users WHERE id = ?").run(targetId);
   db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
@@ -501,7 +1144,4 @@ app.get("*", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`FindIT Server running at http://localhost:${PORT}`);
-  if (process.env.NODE_ENV !== "production") {
-    console.log(`Admin Key configured: ${ADMIN_API_KEY.slice(0, 8)}...`);
-  }
 });

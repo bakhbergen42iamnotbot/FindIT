@@ -15,7 +15,80 @@
     }, 2600);
   }
 
-  
+  function renderTablerIcon(name) {
+    var icons = {
+      award:
+        '<circle cx="12" cy="8" r="5"/>' +
+        '<path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>' +
+        '<path d="m12 5 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L8 7.3l2-.3z"/>',
+      bell:
+        '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>' +
+        '<path d="M10 21h4"/>',
+      chart:
+        '<path d="M4 19V5m0 14h17"/>' +
+        '<path d="M8 15v-4m5 4V7m5 8V9"/>',
+      chalkboard:
+        '<path d="M8 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11"/>' +
+        '<path d="M11 17a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>',
+      close:
+        '<path d="m18 6-12 12M6 6l12 12"/>',
+      "file-check":
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+        '<path d="M14 2v6h6m-12 6 2 2 4-4"/>',
+      file:
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+        '<path d="M14 2v6h6M8 13h8m-8 4h8"/>',
+      flame:
+        '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-2-1-3-3-3-5-3 3-5 6-5 9a8 8 0 0 0 8 7z"/>' +
+        '<path d="M12 22a4 4 0 0 0 4-4c0-2-2-3-3-5-1 2-2 3-2 4-1-1-2-2-2-3-1 2-1 3-1 4a4 4 0 0 0 4 4z"/>',
+      folder:
+        '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      "folder-open":
+        '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2"/>' +
+        '<path d="M3 12a2 2 0 0 1 2-2h16l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      heart:
+        '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>',
+      message:
+        '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+      "sun-moon":
+        '<circle cx="12" cy="12" r="4"/>' +
+        '<path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4"/>' +
+        '<path d="M17 3a7 7 0 0 0 4 12.8A8 8 0 0 1 17 3z"/>',
+      school:
+        '<path d="m22 9-10-4L2 9l10 4 10-4v6"/>' +
+        '<path d="M6 10.6V16a6 3 0 0 0 12 0v-5.4"/>',
+      "shield-check":
+        '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>' +
+        '<path d="m9 12 2 2 4-4"/>',
+      trophy:
+        '<path d="M8 21h8m-4-4v4m-5-18h10v5a5 5 0 0 1-10 0z"/>' +
+        '<path d="M7 5H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/>',
+      users:
+        '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>' +
+        '<circle cx="10" cy="7" r="4"/>' +
+        '<path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+      video:
+        '<rect x="3" y="5" width="13" height="14" rx="1"/>' +
+        '<path d="m16 10 5-3v10l-5-3z"/>',
+      "user-circle":
+        '<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/>' +
+        '<path d="M9 10a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/>' +
+        '<path d="M6.168 18.849A4 4 0 0 1 10 16h4a4 4 0 0 1 3.834 2.855"/>',
+      settings:
+        '<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37a1.724 1.724 0 0 0 2.572-1.065"/>' +
+        '<circle cx="12" cy="12" r="3"/>',
+      login:
+        '<path d="M15 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/>' +
+        '<path d="M21 12H8m3-3-3 3 3 3"/>'
+    };
+    if (!Object.prototype.hasOwnProperty.call(icons, name)) {
+      throw new Error("Unknown Tabler icon: " + name);
+    }
+    return '<svg class="findit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">' +
+      icons[name] +
+      '</svg>';
+  }
+
   function renderCourseThumbSvg(iconType) {
     if (iconType === "data") {
       
@@ -94,74 +167,48 @@
     var formatUzs = FindIt.i18n.formatUzs;
     var liked = FindIt.store.isCourseLiked(course.id);
     var enrolled = FindIt.store.getEnrollmentForCourse(course.id);
-    var valueScore = FindIt.fees.calculateValueScore(course);
-
-    var bestDealHtml = isBestDeal
-      ? '<div class="best-deal-ribbon">' +
-          '<span>' + esc(t("search.best_deal")) + '</span>' +
-        '</div>'
-      : '';
+    var pendingReview = course.status === "draft";
 
     return (
-      '<div class="col-12 col-md-6 course-item-col">' +
-        '<article class="stepik-course-card ' + (isBestDeal ? "is-best-deal" : "") + '" data-course-id="' + esc(course.id) + '">' +
-          '<div>' +
-            bestDealHtml +
+      '<div class="course-item-col">' +
+        '<article class="stepik-course-card" data-course-id="' + esc(course.id) + '" data-course-slug="' + esc(course.slug) + '" aria-expanded="false">' +
+          '<div class="stepik-card__media" role="img" aria-label="' + esc(t("card.video_unavailable")) + '">' +
+            '<svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true">' +
+              '<rect x="8" y="13" width="25" height="26" rx="4" stroke="currentColor" stroke-width="2.2"/>' +
+              '<path d="m33 21 11-6v22l-11-6" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+              '<path d="m11 9 32 34" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>' +
+            '</svg>' +
+          '</div>' +
+          '<button type="button" class="stepik-like-btn js-like-course-btn ' + (liked ? "is-liked" : "") + '" data-course-id="' + esc(course.id) + '" aria-label="' + esc(t("card.i_like_it")) + '" aria-pressed="' + (liked ? "true" : "false") + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (liked ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+          '</button>' +
+          '<div class="stepik-card__content">' +
             '<div class="stepik-card__top">' +
               '<div class="stepik-card__info">' +
-                '<h3 class="stepik-card__title">' +
-                  '<a href="#/course/' + esc(course.slug) + '">' + esc(FindIt.i18n.tr(course.title)) + '</a>' +
-                '</h3>' +
-                '<div class="stepik-card__author">' +
-                  '<span>' + esc(course.creatorName) + '</span>' +
-                '</div>' +
-                (course.teacherHonors
-                  ? '<div class="stepik-card__honors">🏅 ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>'
-                  : ''
-                ) +
-                
-                '<div class="stepik-card__meta-stats">' +
-                  '<span class="stepik-card__meta-item" title="Students enrolled">' +
-                    '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg>' +
-                    '<span>' + esc(course.subscribers) + '</span>' +
-                  '</span>' +
-                  '<span class="stepik-card__meta-item" title="Course hours">' +
-                    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><polyline points="8 4.5 8 8 10.5 9.5"/></svg>' +
-                    '<span>' + esc(course.durationHours) + ' ' + esc(t('unit.hours_short')) + '</span>' +
-                  '</span>' +
-                  '<span class="stepik-card__meta-item" title="Reviews">' +
-                    '<span>💬 ' + esc(course.reviewCount) + '</span>' +
-                  '</span>' +
-                '</div>' +
-                '<div class="stepik-card__student-result">' +
-                  '<span>🎓 ' + esc(FindIt.i18n.tr(course.pastStudentsResult || "94% scored A/A+ in 2026")) + '</span>' +
-                '</div>' +
-              '</div>' +
-
-              
-              '<div class="stepik-card__thumb-wrap">' +
-                renderCourseThumbSvg(course.iconType) +
-                '<button type="button" class="stepik-like-btn js-like-course-btn ' + (liked ? "is-liked" : "") + '" data-course-id="' + esc(course.id) + '" aria-label="I like it">' +
-                  '<span class="stepik-like-btn__tooltip">' + esc(t("card.i_like_it")) + '</span>' +
-                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (liked ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-                    '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' +
-                  '</svg>' +
-                '</button>' +
+                '<h3 class="stepik-card__title"><button type="button" class="stepik-card__title-toggle js-course-expand" aria-expanded="false" aria-controls="course-details-' + esc(course.id) + '">' + esc(FindIt.i18n.tr(course.title)) + '</button></h3>' +
+                '<div class="stepik-card__author">' + esc(course.creatorName) + (pendingReview ? ' · <span class="text-warning">Pending review</span>' : '') + '</div>' +
               '</div>' +
             '</div>' +
-          '</div>' +
-
-          
-          '<div class="stepik-card__bottom">' +
-            '<div class="stepik-card__price-wrap">' +
-              '<span class="stepik-card__price">' + esc(formatUzs(course.price)) + '</span>' +
-              renderFiveStars(course.rating) +
+            '<button type="button" class="stepik-card__more-info js-course-expand" aria-expanded="false" aria-controls="course-details-' + esc(course.id) + '">' + esc(t("card.more_info")) + '</button>' +
+            '<div class="stepik-card__details d-none" id="course-details-' + esc(course.id) + '">' +
+              (course.teacherHonors ? '<div class="stepik-card__honors">' + renderTablerIcon("award") + ' ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>' : '') +
+              '<div class="stepik-card__meta-stats">' +
+                '<span class="stepik-card__meta-item">' + esc(course.subscribers) + ' students</span>' +
+                '<span class="stepik-card__meta-item">' + esc(course.durationHours) + ' ' + esc(t("unit.hours_short")) + '</span>' +
+                '<span class="stepik-card__meta-item">' + esc(course.reviewCount) + ' reviews</span>' +
+              '</div>' +
+              (course.pastStudentsResult ? '<div class="stepik-card__student-result">' + renderTablerIcon("school") + ' ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' : '') +
             '</div>' +
-            '<div class="d-flex align-items-center gap-2">' +
-              '<span class="stepik-card__module-pill">' + esc(course.modulesCount || 4) + ' ' + esc(t("card.modules")) + '</span>' +
+            '<div class="stepik-card__bottom">' +
+              '<div class="stepik-card__price-wrap">' +
+                '<span class="stepik-card__price">' + esc(formatUzs(course.price)) + '</span>' +
+                renderFiveStars(course.rating) +
+              '</div>' +
               (enrolled
-                ? '<a href="#/courses/' + esc(course.slug) + '" class="btn btn-sm btn-primary rounded-pill px-3" style="font-size:0.74rem;">' + esc(t("card.continue_btn")) + '</a>'
-                : '<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 js-open-checkout" data-course-id="' + esc(course.id) + '" style="font-size:0.74rem;">' + esc(t("card.apply_btn")) + '</button>'
+                ? '<a href="#/courses/' + esc(course.slug) + '" class="btn btn-sm btn-primary rounded-pill px-3">' + esc(t("card.continue_btn")) + '</a>'
+                : pendingReview
+                  ? '<span class="small text-muted">Not listed yet</span>'
+                  : '<button type="button" class="btn btn-sm stepik-card__buy js-open-checkout" data-course-id="' + esc(course.id) + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>' + esc(t("card.apply_btn")) + '</span></button>'
               ) +
             '</div>' +
           '</div>' +
@@ -284,17 +331,11 @@
     var user = FindIt.store.getUser();
     var esc = FindIt.store.escapeHtml;
     var t = FindIt.i18n.t;
-    var rawArr = (user && Array.isArray(user.yearlyActivityHours) && user.yearlyActivityHours.length >= 364)
-      ? user.yearlyActivityHours
-      : FindIt.seed.DEFAULT_USER.yearlyActivityHours;
+    var rawArr = user && Array.isArray(user.yearlyActivityHours) ? user.yearlyActivityHours : [];
 
-    
-    var hoursArr = rawArr.slice();
+    var hoursArr = rawArr.slice(-546);
     while (hoursArr.length < 546) {
-      hoursArr.unshift((hoursArr.length % 11 === 0) ? 2.0 : 0);
-    }
-    if (hoursArr.length > 546) {
-      hoursArr = hoursArr.slice(hoursArr.length - 546);
+      hoursArr.unshift(0);
     }
 
     var totalDays = 546;
@@ -380,8 +421,8 @@
             '<div class="small text-muted">' +
               esc(t('profile.active_days')) + ': <strong>' + activeDays + ' ' + esc(t('unit.days')) + '</strong> · ' +
               esc(t('profile.total_hours')) + ': <strong>' + Math.round(totalHours * 10) / 10 + ' ' + esc(t('unit.hours_short')) + '</strong> · ' +
-              esc(t('profile.current_streak')) + ': <strong>🔥 ' + currentStreak + ' ' + esc(t('unit.days')) + '</strong> · ' +
-              esc(t('profile.longest_streak')) + ': <strong>🏆 ' + longestStreak + ' ' + esc(t('unit.days')) + '</strong>' +
+              esc(t('profile.current_streak')) + ': <strong>' + renderTablerIcon("flame") + ' ' + currentStreak + ' ' + esc(t('unit.days')) + '</strong> · ' +
+              esc(t('profile.longest_streak')) + ': <strong>' + renderTablerIcon("trophy") + ' ' + longestStreak + ' ' + esc(t('unit.days')) + '</strong>' +
             '</div>' +
           '</div>' +
           '<div class="d-flex align-items-center flex-wrap gap-2">' +
@@ -444,12 +485,10 @@
     var enrollments = FindIt.store.getEnrollments();
     var likedIds = FindIt.store.getLikedIds();
     var certs = (user && user.certificates) || [];
-    var rawArr = (user && Array.isArray(user.yearlyActivityHours) && user.yearlyActivityHours.length >= 364)
-      ? user.yearlyActivityHours
-      : FindIt.seed.DEFAULT_USER.yearlyActivityHours;
+    var rawArr = user && Array.isArray(user.yearlyActivityHours) ? user.yearlyActivityHours.slice(-546) : [];
+    while (rawArr.length < 546) rawArr.unshift(0);
 
-    
-    var startOffset = rawArr.length - 112;
+    var startOffset = 546 - 112;
     var recentSlice = rawArr.slice(startOffset);
     var miniCells = "";
     var activeCount = 0;
@@ -472,7 +511,7 @@
       return (
         '<a href="#/courses/' + esc(c.slug) + '" class="d-block text-decoration-none p-2 rounded-3 mb-2" style="background:var(--surface-bg); border:1px solid var(--border-color); color:var(--text-main);">' +
           '<div class="d-flex justify-content-between align-items-center mb-1">' +
-            '<span class="small fw-bold text-truncate" style="max-width: 175px;">📁 ' + esc(c.title) + '</span>' +
+            '<span class="small fw-bold text-truncate" style="max-width: 175px;">' + renderTablerIcon("folder") + ' ' + esc(c.title) + '</span>' +
             '<span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text); font-size:0.65rem;">' + prog.percent + '%</span>' +
           '</div>' +
           '<div class="progress" style="height: 5px; background:var(--border-color);">' +
@@ -489,13 +528,14 @@
           '<div class="d-flex justify-content-between align-items-center mb-3">' +
             '<h3 class="h6 fw-bold mb-0">' + esc(t("profile.right_title")) + '</h3>' +
             '<span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text); font-weight:700;">' +
-              esc(user.role === "teacher" ? "👨‍🏫 Teacher" : "🎓 Student") +
+              renderTablerIcon(user.role === "teacher" ? "chalkboard" : "school") + ' ' +
+              esc(user.role === "teacher" ? "Teacher" : "Student") +
             '</span>' +
           '</div>' +
 
           
           '<div class="text-center p-3 mb-3 rounded-3" style="background:var(--surface-bg); border:1px solid var(--border-color);">' +
-            '<div class="avatar-circle mx-auto mb-2">' + esc(user.initials || "BX") + '</div>' +
+            '<div class="avatar-circle mx-auto mb-2">' + renderTablerIcon("user-circle") + '</div>' +
             '<h4 class="h6 fw-bold mb-0">' + esc(user.name) + '</h4>' +
             '<div class="small text-muted mb-1">' + esc(user.email) + '</div>' +
             '<div class="small fw-semibold" style="color:var(--accent-secondary); font-size:0.75rem;">' +
@@ -514,7 +554,7 @@
             '<div class="col-4">' +
               '<div class="p-2 rounded-3 h-100" style="background:var(--surface-bg); border:1px solid var(--border-color);">' +
                 '<div class="fw-bold">' + likedIds.length + '</div>' +
-                '<div class="text-muted" style="font-size:0.66rem;">♥ Liked</div>' +
+                '<div class="text-muted" style="font-size:0.66rem;">' + renderTablerIcon("heart") + ' Liked</div>' +
               '</div>' +
             '</div>' +
             '<div class="col-4">' +
@@ -558,6 +598,7 @@
 
   function updateSidebarFolderAndCounts() {
     var esc = FindIt.store.escapeHtml;
+    var t = FindIt.i18n.t;
     var user = FindIt.store.getUser();
     var enrollments = FindIt.store.getEnrollments();
     var likedIds = FindIt.store.getLikedIds();
@@ -566,6 +607,7 @@
     var countEl = document.getElementById("applied-courses-count");
     var likedCountEl = document.getElementById("liked-courses-count");
     var studioItem = document.getElementById("sidebar-studio-item");
+    var adminItem = document.getElementById("sidebar-admin-item");
 
     if (countEl) countEl.textContent = String(enrollments.length);
     if (likedCountEl) likedCountEl.textContent = String(likedIds.length);
@@ -578,6 +620,7 @@
         studioItem.classList.add("d-none");
       }
     }
+    if (adminItem) adminItem.classList.toggle("d-none", !user || user.role !== "admin");
 
     if (!folderEl) return;
     if (!enrollments.length) {
@@ -621,7 +664,7 @@
         '<span class="badge rounded-pill mb-2" style="background:var(--accent-pill-bg); color:var(--accent-pill-text);">' + esc(t('cat.' + course.category, course.category)) + '</span>' +
         '<h4 class="h6 fw-bold mb-1">' + esc(FindIt.i18n.tr(course.title)) + '</h4>' +
         '<div class="small text-muted">' + esc(FindIt.i18n.t('courses.teacher_label')) + ': ' + esc(course.creatorName) + '</div>' +
-        '<div class="small text-muted mt-1">🎓 ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' +
+        '<div class="small text-muted mt-1">' + renderTablerIcon("school") + ' ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' +
       '</div>' +
       '<div class="card p-3 mb-3">' +
         '<div class="d-flex justify-content-between align-items-center mb-2">' +
@@ -630,10 +673,16 @@
         '</div>' +
         '<div class="d-flex justify-content-between align-items-center pt-2 border-top">' +
           '<span class="fw-bold">' + esc(FindIt.i18n.t('checkout.total_pay')) + '</span>' +
-          '<span class="h6 fw-bold mb-0" style="color:var(--accent-secondary);">' + esc(formatUzs(course.price)) + '</span>' +
+          '<span class="h6 fw-bold mb-0" id="checkout-total-amount" style="color:var(--accent-secondary);">' + esc(formatUzs(course.price)) + '</span>' +
         '</div>' +
       '</div>' +
-      '<form id="checkout-demo-form" data-course-id="' + esc(course.id) + '">' +
+      '<form id="checkout-payment-form" data-course-id="' + esc(course.id) + '">' +
+        (Number(course.subscriptionPrice) > 0
+          ? '<div class="mb-3"><label class="form-label small fw-bold">Access type</label><div class="d-flex flex-column gap-2">' +
+              '<label class="card p-2 d-flex flex-row align-items-center gap-2"><input type="radio" name="paymentType" value="purchase" data-price="' + esc(course.price) + '" checked class="form-check-input m-0"><span class="small">Lifetime · ' + esc(formatUzs(course.price)) + '</span></label>' +
+              '<label class="card p-2 d-flex flex-row align-items-center gap-2"><input type="radio" name="paymentType" value="subscription" data-price="' + esc(course.subscriptionPrice) + '" class="form-check-input m-0"><span class="small">One-month subscription · ' + esc(formatUzs(course.subscriptionPrice)) + '</span></label>' +
+            '</div></div>'
+          : "") +
         '<div class="mb-3">' +
           '<label class="form-label small fw-bold">' + esc(FindIt.i18n.t('checkout.choose_method')) + '</label>' +
           '<div class="d-flex flex-column gap-2">' +
@@ -651,9 +700,8 @@
             '</label>' +
           '</div>' +
         '</div>' +
-        '<button type="submit" class="btn btn-primary w-100 rounded-pill py-2">' +
-          esc(FindIt.i18n.t('checkout.submit_prefix')) + esc(formatUzs(course.price)) +
-        '</button>' +
+        '<p class="small text-muted">Access is granted only after an administrator verifies the provider transaction.</p>' +
+        '<button type="submit" class="btn btn-primary w-100 rounded-pill py-2">Request payment</button>' +
       '</form>';
 
     drawerEl.classList.add("show");
@@ -677,6 +725,7 @@
 
   FindIt.ui = {
     showToast: showToast,
+    renderTablerIcon: renderTablerIcon,
     renderCourseThumbSvg: renderCourseThumbSvg,
     renderFiveStars: renderFiveStars,
     renderStepikCourseCard: renderStepikCourseCard,
@@ -696,6 +745,7 @@
 
   var FindIt = (global.FindIt = global.FindIt || {});
   FindIt.views = {};
+  var renderTablerIcon = FindIt.ui.renderTablerIcon;
 
   function filterAndSortCoursesByValue() {
     var f = FindIt.store.getFilters();
@@ -742,8 +792,6 @@
     var f = FindIt.store.getFilters();
     var sortedCourses = filterAndSortCoursesByValue();
     var user = FindIt.store.getUser();
-    var currentLang = FindIt.i18n.getLang();
-
     var categories = [
       "all",
       "IELTS",
@@ -776,22 +824,16 @@
     return (
       '<div class="main-menu-with-static-profile">' +
         '<div class="findit-main-topnav">' +
-          '<div class="lang-slider lang-slider--surface" data-lang="' + esc(currentLang) + '" role="group" aria-label="Language selector">' +
-            '<div class="lang-slider__cube"></div>' +
-            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'uz' ? ' is-active' : '') + '" data-lang="uz">UZ</button>' +
-            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'ru' ? ' is-active' : '') + '" data-lang="ru">RU</button>' +
-            '<button type="button" class="lang-slider__btn js-lang-btn' + (currentLang === 'en' ? ' is-active' : '') + '" data-lang="en">EN</button>' +
-          '</div>' +
           '<div class="findit-profile-menu">' +
-            '<button type="button" class="findit-profile-icon js-profile-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(t('nav.profile')) + '" title="' + esc(user.name || '') + '">' + esc(user.initials || 'BX') + '</button>' +
+            '<button type="button" class="findit-profile-icon js-profile-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(t('nav.profile')) + '" title="' + esc(user.name || '') + '">' + renderTablerIcon("user-circle") + '</button>' +
             '<div class="findit-profile-dropdown" id="findit-profile-dropdown">' +
               '<div class="findit-profile-dropdown__header">' +
                 '<strong>' + esc(user.name || '') + '</strong>' +
-                '<span>' + esc(user.role === 'teacher' ? '👨‍🏫 Teacher' : '🎓 Student') + '</span>' +
+                '<span>' + renderTablerIcon(user.role === 'teacher' ? 'chalkboard' : 'school') + ' ' + esc(user.role === 'teacher' ? 'Teacher' : 'Student') + '</span>' +
               '</div>' +
-              '<a href="#/profile" class="findit-profile-dropdown__item"><i class="bi bi-person"></i> ' + esc(t('nav.profile')) + '</a>' +
-              '<a href="#/settings" class="findit-profile-dropdown__item"><i class="bi bi-gear"></i> ' + esc(t('nav.settings')) + '</a>' +
-              '<button type="button" class="findit-profile-dropdown__item js-open-login-gate"><i class="bi bi-box-arrow-in-right"></i> ' + esc(t('nav.switch_user')) + '</button>' +
+              '<a href="#/profile" class="findit-profile-dropdown__item">' + renderTablerIcon("user-circle") + ' ' + esc(t('nav.profile')) + '</a>' +
+              '<a href="#/settings" class="findit-profile-dropdown__item">' + renderTablerIcon("settings") + ' ' + esc(t('nav.settings')) + '</a>' +
+              '<button type="button" class="findit-profile-dropdown__item js-open-login-gate">' + renderTablerIcon("login") + ' ' + esc(t('nav.switch_user')) + '</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -818,7 +860,7 @@
               '</span>' +
               '<input type="text" id="main-search-input" class="form-control" value="' + esc(f.query || "") + '" placeholder="' + esc(t("search.placeholder")) + '" autocomplete="off">' +
               (f.query
-                ? '<button type="button" class="btn btn-sm text-muted border-0 px-3" id="clear-search-btn" title="Clear">✕</button>'
+                ? '<button type="button" class="btn btn-sm text-muted border-0 px-3" id="clear-search-btn" title="Clear" aria-label="Clear search">' + renderTablerIcon("close") + '</button>'
                 : ''
               ) +
             '</div>' +
@@ -854,7 +896,7 @@
 
           
           '<div class="elastic-course-list" id="elastic-course-list">' +
-            '<div class="row g-4" id="courses-grid">' +
+            '<div class="course-card-grid" id="courses-grid">' +
               cardsHtml +
             '</div>' +
             '<div class="elastic-boundary-hint" id="elastic-boundary-hint">' +
@@ -874,7 +916,7 @@
     if (!enrollments.length) {
       return (
         '<div class="card p-5 text-center">' +
-          '<h2 class="h5 fw-bold mb-2">' + esc(FindIt.i18n.t('courses.empty_title')) + '</h2>' +
+          '<h2 class="h5 fw-bold mb-2">' + renderTablerIcon("folder") + ' ' + esc(FindIt.i18n.t('courses.empty_title')) + '</h2>' +
           '<p class="text-muted small mb-3">' + esc(FindIt.i18n.t('courses.empty_sub')) + '</p>' +
           '<div><a href="#/" class="btn btn-primary rounded-pill px-4">' + esc(FindIt.i18n.t('courses.browse_btn')) + '</a></div>' +
         '</div>'
@@ -885,9 +927,6 @@
     if (selectedSlug) {
       activeCourse = FindIt.store.getCourseBySlugOrId(selectedSlug);
     }
-    if (!activeCourse) {
-      activeCourse = FindIt.store.getCourseBySlugOrId(enrollments[0].courseId);
-    }
 
     var folderTabsHtml = enrollments.map(function (enr, idx) {
       var c = FindIt.store.getCourseBySlugOrId(enr.courseId);
@@ -897,7 +936,7 @@
       return (
         '<a href="#/courses/' + esc(c.slug) + '" class="card p-3 mb-2 text-decoration-none d-block" style="border: 2px solid ' + (isSelected ? "var(--accent-secondary)" : "var(--border-color)") + '; background:' + (isSelected ? "var(--card-elevated)" : "var(--card-bg)") + ';">' +
           '<div class="d-flex justify-content-between align-items-center mb-1">' +
-            '<span class="fw-bold small" style="color:var(--text-main);">📁 ' + (idx + 1) + '. ' + esc(c.title) + '</span>' +
+            '<span class="fw-bold small" style="color:var(--text-main);">' + renderTablerIcon("folder") + ' ' + (idx + 1) + '. ' + esc(c.title) + '</span>' +
             '<span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text);">' + prog.percent + '%</span>' +
           '</div>' +
           '<div class="small text-muted">' + esc(FindIt.i18n.t('courses.teacher_label')) + ': ' + esc(c.creatorName) + ' · ' + prog.completed + '/' + prog.total + ' ' + esc(FindIt.i18n.t('unit.lessons')) + '</div>' +
@@ -917,10 +956,10 @@
           return (
             '<div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-2" style="background:var(--surface-bg); border:1px solid var(--border-color);">' +
               '<div>' +
-                '<div class="fw-bold small">' + (isDone ? "✅ " : "📄 ") + esc(FindIt.i18n.tr(les.title)) + '</div>' +
+                '<div class="fw-bold small">' + renderTablerIcon(isDone ? "file-check" : "file") + ' ' + esc(FindIt.i18n.tr(les.title)) + '</div>' +
                 '<div class="text-muted" style="font-size:0.75rem;">' + esc((les.type || "video").toUpperCase()) + ' · ' + esc(les.durationMin || 25) + ' ' + esc(FindIt.i18n.t('unit.minutes')) + ' — ' + esc(FindIt.i18n.tr(les.content || "")) + '</div>' +
               '</div>' +
-              '<button type="button" class="btn btn-sm ' + (isDone ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-toggle-lesson" data-course-id="' + esc(activeCourse.id) + '" data-lesson-id="' + esc(les.id) + '">' +
+              '<button type="button" class="btn btn-sm ' + (isDone ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-toggle-lesson" data-course-id="' + esc(activeCourse.id) + '" data-lesson-id="' + esc(les.id) + '" data-completed="' + String(isDone) + '">' +
                 (isDone ? FindIt.i18n.t('courses.lesson_done') : FindIt.i18n.t('courses.lesson_mark')) +
               '</button>' +
             '</div>'
@@ -929,7 +968,7 @@
 
         return (
           '<div class="mb-3">' +
-            '<h4 class="h6 fw-bold mb-2">📂 ' + esc(FindIt.i18n.tr(sec.title)) + '</h4>' +
+            '<h4 class="h6 fw-bold mb-2">' + renderTablerIcon("folder-open") + ' ' + esc(FindIt.i18n.tr(sec.title)) + '</h4>' +
             lessonsHtml +
           '</div>'
         );
@@ -943,7 +982,6 @@
               '<h3 class="h5 fw-bold mb-1">' + esc(FindIt.i18n.tr(activeCourse.title)) + '</h3>' +
               '<div class="small text-muted">' + esc(FindIt.i18n.t('courses.teacher_label')) + ': ' + esc(activeCourse.creatorName) + ' · ' + esc(FindIt.i18n.t('courses.mastery_label')) + ': <strong>' + progObj.percent + '%</strong></div>' +
             '</div>' +
-            '<button type="button" class="btn btn-sm btn-outline-danger rounded-pill js-unenroll-course" data-course-id="' + esc(activeCourse.id) + '">' + esc(FindIt.i18n.t('courses.unenroll_btn')) + '</button>' +
           '</div>' +
           sectionsHtml +
         '</div>';
@@ -982,18 +1020,18 @@
       ? courses.map(function (c) {
           return FindIt.ui.renderStepikCourseCard(c, false);
         }).join("")
-      : '<div class="col-12"><div class="card p-5 text-center"><h3 class="h6 fw-bold mb-2">' + esc(FindIt.i18n.t('liked.empty_title')) + '</h3><p class="small text-muted mb-3">' + esc(FindIt.i18n.t('liked.empty_sub')) + '</p><div><a href="#/" class="btn btn-primary rounded-pill px-4">' + esc(FindIt.i18n.t('courses.browse_btn')) + '</a></div></div></div>';
+      : '<div class="course-grid-empty card p-5 text-center"><h3 class="h6 fw-bold mb-2">' + esc(FindIt.i18n.t('liked.empty_title')) + '</h3><p class="small text-muted mb-3">' + esc(FindIt.i18n.t('liked.empty_sub')) + '</p><div><a href="#/" class="btn btn-primary rounded-pill px-4">' + esc(FindIt.i18n.t('courses.browse_btn')) + '</a></div></div>';
 
     return (
       '<div>' +
         '<div class="d-flex justify-content-between align-items-center mb-3">' +
           '<div>' +
-            '<h2 class="h4 fw-bold mb-1">' + esc(FindIt.i18n.t('liked.title')) + '</h2>' +
+            '<h2 class="h4 fw-bold mb-1">' + renderTablerIcon("heart") + ' ' + esc(FindIt.i18n.t('liked.title')) + '</h2>' +
             '<div class="small text-muted">' + esc(FindIt.i18n.t('liked.subtitle_prefix')) + courses.length + esc(FindIt.i18n.t('liked.subtitle_suffix')) + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="elastic-course-list" id="elastic-course-list">' +
-          '<div class="row g-3">' + cardsHtml + '</div>' +
+          '<div class="course-card-grid">' + cardsHtml + '</div>' +
           '<div class="elastic-boundary-hint" id="elastic-boundary-hint">↕ ' + esc(FindIt.i18n.t('search.overscroll_end')) + '</div>' +
         '</div>' +
       '</div>'
@@ -1013,7 +1051,7 @@
         '<div class="col-12 col-md-4">' +
           '<div class="card p-3 h-100">' +
             '<div class="d-flex justify-content-between align-items-start mb-2">' +
-              '<span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text);">🏆 VERIFIED CERTIFICATE</span>' +
+              '<span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text);">' + renderTablerIcon("trophy") + ' VERIFIED CERTIFICATE</span>' +
               '<span class="small text-muted">' + esc(cert.issuedAt) + '</span>' +
             '</div>' +
             '<h4 class="h6 fw-bold mb-1">' + esc(cert.title) + '</h4>' +
@@ -1033,7 +1071,7 @@
         '<div class="card p-4 mb-4">' +
           '<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">' +
             '<div class="d-flex align-items-center gap-3">' +
-              '<div class="avatar-circle">' + esc(user.initials || "BX") + '</div>' +
+              '<div class="avatar-circle">' + renderTablerIcon("user-circle") + '</div>' +
               '<div>' +
                 '<div class="d-flex align-items-center gap-2">' +
                   '<h2 class="h4 fw-bold mb-0">' + esc(user.name) + '</h2>' +
@@ -1043,7 +1081,7 @@
                 '</div>' +
                 '<div class="small text-muted">' + esc(user.email) + ' · ' + esc(t('profile.major_label')) + ': <strong>' + esc(user.role === "teacher" ? user.subjectCert : user.major) + '</strong></div>' +
                 (user.role === "teacher"
-                  ? '<div class="small text-muted mt-1">🏅 ' + esc(t('profile.honors_label')) + ': ' + esc(FindIt.i18n.tr(user.honors)) + ' · 💳 ' + esc(t('profile.card_label')) + ': ' + esc(user.paymentCard) + '</div>'
+                  ? '<div class="small text-muted mt-1">' + renderTablerIcon("award") + ' ' + esc(t('profile.honors_label')) + ': ' + esc(FindIt.i18n.tr(user.honors)) + '</div>'
                   : ''
                 ) +
               '</div>' +
@@ -1061,16 +1099,53 @@
           '</div>' +
         '</div>' +
 
+        '<button type="button" class="progress-share-banner js-progress-share-open" aria-haspopup="dialog" aria-controls="progress-share-dialog">' +
+          '<span class="progress-share-banner__mark" aria-hidden="true">' +
+            '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M12 20V10"/><path d="m18 14 2-2-2-2"/><path d="M20 12h-5"/>' +
+              '<path d="M6 19a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 9.5"/>' +
+            '</svg>' +
+          '</span>' +
+          '<span class="progress-share-banner__copy">' +
+            '<strong>' + esc(t("progress.share_banner")) + '</strong>' +
+            '<span>' + esc(t("progress.share_banner_subtitle")) + '</span>' +
+          '</span>' +
+          '<span class="progress-share-banner__arrow" aria-hidden="true">↗</span>' +
+        '</button>' +
+
         
         FindIt.ui.renderStepikYearlyHeatmap() +
 
         
         '<div class="mb-4">' +
-          '<h3 class="h5 fw-bold mb-3">🎓 ' + esc(t("profile.earned_certs")) + '</h3>' +
+          '<h3 class="h5 fw-bold mb-3">' + renderTablerIcon("school") + ' ' + esc(t("profile.earned_certs")) + '</h3>' +
           '<div class="row g-3">' +
             certsHtml +
           '</div>' +
         '</div>' +
+
+        '<dialog class="progress-share-dialog" id="progress-share-dialog" aria-labelledby="progress-share-title">' +
+          '<div class="progress-share-dialog__surface">' +
+            '<header class="progress-share-dialog__header">' +
+              '<div>' +
+                '<div class="progress-share-dialog__eyebrow">' + esc(t("progress.dialog_eyebrow")) + '</div>' +
+                '<h2 class="progress-share-dialog__title" id="progress-share-title">' + esc(t("progress.dialog_title")) + '</h2>' +
+                '<p class="progress-share-dialog__subtitle">' + esc(t("progress.dialog_subtitle")) + '</p>' +
+              '</div>' +
+              '<button type="button" class="progress-share-dialog__close" data-progress-close aria-label="' + esc(t("progress.close")) + '">×</button>' +
+            '</header>' +
+            '<section class="progress-share-options" id="progress-share-options">' +
+              '<div class="progress-share-period-grid">' +
+                '<button type="button" class="progress-share-period" data-progress-period="day"><span>' + esc(t("progress.period_day")) + '</span><span aria-hidden="true">01</span></button>' +
+                '<button type="button" class="progress-share-period" data-progress-period="week"><span>' + esc(t("progress.period_week")) + '</span><span aria-hidden="true">07</span></button>' +
+                '<button type="button" class="progress-share-period" data-progress-period="month"><span>' + esc(t("progress.period_month")) + '</span><span aria-hidden="true">30</span></button>' +
+                '<button type="button" class="progress-share-period" data-progress-period="year"><span>' + esc(t("progress.period_year")) + '</span><span aria-hidden="true">365</span></button>' +
+              '</div>' +
+              '<p class="progress-share-utc-note">' + esc(t("progress.utc_note")) + '</p>' +
+            '</section>' +
+            '<section class="progress-share-result" id="progress-share-result" aria-live="polite" hidden></section>' +
+          '</div>' +
+        '</dialog>' +
       '</div>'
     );
   }
@@ -1083,9 +1158,8 @@
     var formatUzs = FindIt.i18n.formatUzs;
     var allCourses = FindIt.store.getCourses();
 
-    
     var teacherCourses = allCourses.filter(function (c) {
-      return c.id === "course-teacher-user" || c.creatorId === "creator-2" || c.creatorId === "creator-1";
+      return c.creatorId === user.id;
     });
 
     var summary = FindIt.fees.calculateStudioSummary(teacherCourses);
@@ -1097,7 +1171,7 @@
         '<tr>' +
           '<td>' +
             '<div class="fw-bold">' + esc(c.title) + '</div>' +
-            '<div class="small text-muted">🎓 ' + esc(c.pastStudentsResult) + '</div>' +
+            '<div class="small text-muted">' + renderTablerIcon("school") + ' ' + esc(c.pastStudentsResult) + '</div>' +
           '</td>' +
           '<td><span class="badge rounded-pill" style="background:var(--accent-pill-bg); color:var(--accent-pill-text); font-weight:700;">96% ' + esc(t('studio.active_badge')) + ' · ' + esc(c.subscribers) + ' ' + esc(t('unit.students')) + '</span></td>' +
           '<td>' + esc(formatUzs(c.price)) + '</td>' +
@@ -1131,9 +1205,26 @@
       '<div>' +
         '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">' +
           '<div>' +
-            '<h2 class="h4 fw-bold mb-1">📊 ' + esc(t("studio.title")) + ' — ' + esc(user.name) + '</h2>' +
-            '<div class="small text-muted">' + esc(t('studio.payout_card')) + ': <strong>' + esc(user.paymentCard || "8600 4921 •••• 7814") + '</strong> · ' + esc(t('profile.honors_label')) + ': ' + esc(FindIt.i18n.tr(user.honors)) + '</div>' +
+            '<h2 class="h4 fw-bold mb-1">' + renderTablerIcon("chart") + ' ' + esc(t("studio.title")) + ' — ' + esc(user.name) + '</h2>' +
+            '<div class="small text-muted">' + esc(t('profile.honors_label')) + ': ' + esc(FindIt.i18n.tr(user.honors)) + ' · Payments are recorded after verified settlement.</div>' +
           '</div>' +
+        '</div>' +
+
+        '<div class="card p-4 mb-4">' +
+          '<h3 class="h6 fw-bold mb-3">Create a course</h3>' +
+          '<div id="studio-course-feedback" class="alert alert-danger d-none" role="alert"></div>' +
+          '<form class="js-course-create-form">' +
+            '<div class="row g-3">' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">Course title</label><input class="form-control" name="title" minlength="4" maxlength="120" required></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">Category</label><input class="form-control" name="category" maxlength="60" required></div>' +
+              '<div class="col-12"><label class="form-label small fw-bold">Description</label><textarea class="form-control" name="shortDesc" minlength="20" maxlength="500" required></textarea></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">Section title</label><input class="form-control" name="sectionTitle" value="Course content" required></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">Lessons (one title per line)</label><textarea class="form-control" name="lessons" rows="4" required></textarea></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">One-time price (UZS)</label><input class="form-control" type="number" name="price" min="50000" max="20000000" step="1000" required></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold">Optional monthly subscription (UZS)</label><input class="form-control" type="number" name="subscriptionPrice" min="0" max="20000000" step="1000" value="0"></div>' +
+              '<div class="col-12"><button class="btn btn-primary rounded-pill px-4" type="submit">Save draft for review</button></div>' +
+            '</div>' +
+          '</form>' +
         '</div>' +
 
         
@@ -1156,7 +1247,7 @@
             '<div class="card p-3 h-100">' +
               '<div class="small text-muted mb-1">' + esc(t("studio.reviews")) + '</div>' +
               '<div class="h4 fw-bold mb-1" style="color:#F59E0B;">★ 4.96 (' + reviews.length + ' ' + esc(t('studio.reviews_count')) + ')</div>' +
-              '<div class="small text-muted">🎓 ' + esc(user.pastStudentsResult) + '</div>' +
+              '<div class="small text-muted">' + renderTablerIcon("school") + ' ' + esc(user.pastStudentsResult) + '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1182,7 +1273,7 @@
 
         
         '<div>' +
-          '<h3 class="h5 fw-bold mb-3">💬 ' + esc(t("studio.reviews")) + '</h3>' +
+          '<h3 class="h5 fw-bold mb-3">' + renderTablerIcon("message") + ' ' + esc(t("studio.reviews")) + '</h3>' +
           reviewsHtml +
         '</div>' +
       '</div>'
@@ -1200,16 +1291,16 @@
 
     return (
       '<div>' +
-        '<h2 class="h4 fw-bold mb-4">⚙️ ' + esc(t("settings.title")) + '</h2>' +
+        '<h2 class="h4 fw-bold mb-4">' + renderTablerIcon("settings") + ' ' + esc(t("settings.title")) + '</h2>' +
         '<div class="row g-4">' +
           
           '<div class="col-12 col-lg-6">' +
             '<div class="card p-4 h-100">' +
-              '<h3 class="h6 fw-bold mb-2">🌗 ' + esc(t("settings.theme")) + '</h3>' +
+              '<h3 class="h6 fw-bold mb-2">' + renderTablerIcon("sun-moon") + ' ' + esc(t("settings.theme")) + '</h3>' +
               '<p class="small text-muted mb-3">' + esc(t('settings.theme_desc')) + '</p>' +
               '<div class="d-flex gap-2">' +
-                '<button type="button" class="btn ' + (!isDark ? "btn-primary" : "btn-outline-primary") + ' rounded-pill flex-grow-1 py-2 js-theme-switch" data-theme="light">' + esc(t('settings.light_btn')) + '</button>' +
-                '<button type="button" class="btn ' + (isDark ? "btn-primary" : "btn-outline-primary") + ' rounded-pill flex-grow-1 py-2 js-theme-switch" data-theme="dark">' + esc(t('settings.dark_btn')) + '</button>' +
+                '<button type="button" class="btn ' + (!isDark ? "btn-primary" : "btn-outline-primary") + ' rounded-pill flex-grow-1 py-2 js-theme-switch" data-theme="light">' + renderTablerIcon("sun-moon") + ' ' + esc(t('settings.light_btn')) + '</button>' +
+                '<button type="button" class="btn ' + (isDark ? "btn-primary" : "btn-outline-primary") + ' rounded-pill flex-grow-1 py-2 js-theme-switch" data-theme="dark">' + renderTablerIcon("sun-moon") + ' ' + esc(t('settings.dark_btn')) + '</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -1217,11 +1308,11 @@
           
           '<div class="col-12 col-lg-6">' +
             '<div class="card p-4 h-100">' +
-              '<h3 class="h6 fw-bold mb-2">👤 ' + esc(t("settings.account")) + '</h3>' +
+              '<h3 class="h6 fw-bold mb-2">' + renderTablerIcon("user-circle") + ' ' + esc(t("settings.account")) + '</h3>' +
               '<p class="small text-muted mb-3">' + esc(t('settings.current_role')) + ': <strong>' + esc(user.role === "teacher" ? "Teacher (Studio)" : "Student") + '</strong>. ' + esc(t('settings.role_desc')) + '</p>' +
               '<div class="d-flex flex-wrap gap-2">' +
-                '<button type="button" class="btn ' + (user.role === "student" ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-quick-role-switch" data-role="student">' + esc(t('settings.student_mode')) + '</button>' +
-                '<button type="button" class="btn ' + (user.role === "teacher" ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-quick-role-switch" data-role="teacher">' + esc(t('settings.teacher_mode')) + '</button>' +
+                '<button type="button" class="btn ' + (user.role === "student" ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-quick-role-switch" data-role="student">' + renderTablerIcon("school") + ' ' + esc(t('settings.student_mode')) + '</button>' +
+                '<button type="button" class="btn ' + (user.role === "teacher" ? "btn-primary" : "btn-outline-primary") + ' rounded-pill px-3 js-quick-role-switch" data-role="teacher">' + renderTablerIcon("chalkboard") + ' ' + esc(t('settings.teacher_mode')) + '</button>' +
                 '<button type="button" class="btn btn-outline-primary rounded-pill px-3" id="settings-open-login-btn">' + esc(t('settings.open_login_btn')) + '</button>' +
               '</div>' +
             '</div>' +
@@ -1230,7 +1321,7 @@
           
           '<div class="col-12 col-lg-6">' +
             '<div class="card p-4 h-100">' +
-              '<h3 class="h6 fw-bold mb-3">🔔 ' + esc(t("settings.notifications")) + '</h3>' +
+              '<h3 class="h6 fw-bold mb-3">' + renderTablerIcon("bell") + ' ' + esc(t("settings.notifications")) + '</h3>' +
               '<div class="form-check form-switch mb-2">' +
                 '<input class="form-check-input js-setting-toggle" type="checkbox" id="notif-updates" data-setting="courseUpdates" ' + (notif.courseUpdates !== false ? "checked" : "") + '>' +
                 '<label class="form-check-label small fw-semibold" for="notif-updates">' + esc(t('settings.notif_updates')) + '</label>' +
@@ -1249,7 +1340,7 @@
           
           '<div class="col-12 col-lg-6">' +
             '<div class="card p-4 h-100">' +
-              '<h3 class="h6 fw-bold mb-3">🎬 ' + esc(t("settings.video")) + '</h3>' +
+              '<h3 class="h6 fw-bold mb-3">' + renderTablerIcon("video") + ' ' + esc(t("settings.video")) + '</h3>' +
               '<div class="form-check form-switch mb-3">' +
                 '<input class="form-check-input js-video-autoplay" type="checkbox" id="vid-autoplay" ' + (vid.autoplayPreview !== false ? "checked" : "") + '>' +
                 '<label class="form-check-label small fw-semibold" for="vid-autoplay">' + esc(t('settings.vid_autoplay')) + '</label>' +
@@ -1273,12 +1364,14 @@
   function renderCourseDetailView(slug) {
     var course = FindIt.store.getCourseBySlugOrId(slug);
     var esc = FindIt.store.escapeHtml;
+    var t = FindIt.i18n.t;
     var formatUzs = FindIt.i18n.formatUzs;
     if (!course) {
       return '<div class="card p-4">' + FindIt.i18n.t('detail.not_found') + ' <a href="#/">' + FindIt.i18n.t('detail.back_main') + '</a></div>';
     }
 
     var enrolled = FindIt.store.getEnrollmentForCourse(course.id);
+    var pendingReview = course.status === "draft";
     var liked = FindIt.store.isCourseLiked(course.id);
     var reviews = FindIt.store.getReviews().filter(function (r) { return r.courseId === course.id; });
 
@@ -1288,8 +1381,8 @@
           '<div>' +
             '<span class="badge rounded-pill mb-2" style="background:var(--accent-pill-bg); color:var(--accent-pill-text);">' + esc(t('cat.' + course.category, course.category)) + ' · ' + esc(course.certificateTarget) + '</span>' +
             '<h2 class="h4 fw-bold mb-1">' + esc(FindIt.i18n.tr(course.title)) + '</h2>' +
-            '<div class="small text-muted mb-1">' + esc(FindIt.i18n.t('courses.teacher_label')) + ': <strong>' + esc(course.creatorName) + '</strong> · 🏅 ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>' +
-            '<div class="small fw-semibold" style="color:var(--accent-secondary);">🎓 ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' +
+            '<div class="small text-muted mb-1">' + esc(FindIt.i18n.t('courses.teacher_label')) + ': <strong>' + esc(course.creatorName) + '</strong> · ' + renderTablerIcon("award") + ' ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>' +
+            '<div class="small fw-semibold" style="color:var(--accent-secondary);">' + renderTablerIcon("school") + ' ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' +
           '</div>' +
           '<div class="d-flex align-items-center gap-2">' +
             '<button type="button" class="stepik-like-btn position-static js-like-course-btn ' + (liked ? "is-liked" : "") + '" data-course-id="' + esc(course.id) + '" aria-label="I like it">' +
@@ -1298,7 +1391,9 @@
             '</button>' +
             (enrolled
               ? '<a href="#/courses/' + esc(course.slug) + '" class="btn btn-primary rounded-pill px-4">' + esc(FindIt.i18n.t('detail.open_in_folder')) + '</a>'
-              : '<button type="button" class="btn btn-primary rounded-pill px-4 js-open-checkout" data-course-id="' + esc(course.id) + '">' + esc(FindIt.i18n.t('card.apply_btn')) + ' · ' + esc(formatUzs(course.price)) + '</button>'
+              : pendingReview
+                ? '<span class="text-muted small">Pending admin review</span>'
+                : '<button type="button" class="btn btn-primary rounded-pill px-4 js-open-checkout" data-course-id="' + esc(course.id) + '">' + esc(FindIt.i18n.t('card.apply_btn')) + ' · ' + esc(formatUzs(course.price)) + '</button>'
             ) +
           '</div>' +
         '</div>' +
@@ -1306,8 +1401,8 @@
         '<div class="d-flex flex-wrap gap-3 align-items-center mb-4 small text-muted">' +
           '<span>' + esc(FindIt.i18n.t('detail.price_label')) + ' <strong style="color:var(--accent-secondary);">' + esc(formatUzs(course.price)) + '</strong></span>' +
           FindIt.ui.renderFiveStars(course.rating) +
-          '<span>👥 ' + esc(course.subscribers) + ' ' + esc(FindIt.i18n.t('unit.students')) + '</span>' +
-          '<span>⏱ ' + esc(course.durationHours) + ' ' + esc(FindIt.i18n.t('unit.hours_short')) + '</span>' +
+          '<span>' + renderTablerIcon("users") + ' ' + esc(course.subscribers) + ' ' + esc(FindIt.i18n.t('unit.students')) + '</span>' +
+          '<span>' + renderTablerIcon("chart") + ' ' + esc(course.durationHours) + ' ' + esc(FindIt.i18n.t('unit.hours_short')) + '</span>' +
         '</div>' +
         '<h3 class="h6 fw-bold mb-2">' + esc(FindIt.i18n.t('detail.reviews_title')) + ' (' + reviews.length + ')</h3>' +
         (reviews.map(function (r) {
@@ -1323,18 +1418,11 @@
       '<div>' +
         '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">' +
           '<div>' +
-            '<h2 class="h4 fw-bold mb-1">' + FindIt.i18n.t('admin.title') + '</h2>' +
+            '<h2 class="h4 fw-bold mb-1">' + renderTablerIcon("shield-check") + ' ' + FindIt.i18n.t('admin.title') + '</h2>' +
             '<div class="small text-muted">' + FindIt.i18n.t('admin.subtitle') + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="card p-4 mb-4">' +
-          '<label class="form-label small fw-bold" for="admin-key-input">🔑 Master Admin Key (X-Admin-Key)</label>' +
-          '<div class="input-group mb-2">' +
-            '<input type="password" id="admin-key-input" class="form-control" placeholder="Paste your fi_adm_... key">' +
-            '<button type="button" class="btn btn-primary px-4" id="admin-load-btn">' + FindIt.i18n.t('admin.load_btn') + '</button>' +
-          '</div>' +
-          '<div class="small text-muted">' + FindIt.i18n.t('admin.hint') + '</div>' +
-        '</div>' +
+        '<button type="button" class="btn btn-primary rounded-pill px-4 mb-4" id="admin-load-btn">' + FindIt.i18n.t('admin.load_btn') + '</button>' +
         '<div id="admin-overview-container"></div>' +
       '</div>'
     );

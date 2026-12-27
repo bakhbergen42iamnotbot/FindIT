@@ -63,11 +63,9 @@
   --skel-shine: rgba(255, 255, 255, 0.85);
 
   
-  /* Sharper, crisper card shadows */
   --shadow-card: 0 1px 3px rgba(41, 40, 102, 0.1), 0 1px 2px rgba(41, 40, 102, 0.06);
   --shadow-card-hover: 0 4px 6px rgba(41, 40, 102, 0.07), 0 2px 4px rgba(41, 40, 102, 0.05);
 
-  /* Page background: white with small blue dots arranged in triangles (~30px tiles) */
   --page-bg: #FFFFFF;
   --page-dot-color: rgba(84, 101, 255, 0.30);
   --page-dots:
@@ -75,7 +73,6 @@
     radial-gradient(circle 1.4px at 7.5px 22.5px, var(--page-dot-color) 99%, transparent 100%),
     radial-gradient(circle 1.4px at 22.5px 22.5px, var(--page-dot-color) 99%, transparent 100%);
 
-  /* Hero carousel (main advertisement) */
   --slide-1-grad: linear-gradient(115deg, #22204f 0%, #383679 55%, #5555ba 100%);
   --slide-2-grad: linear-gradient(115deg, #342556, #514191 58%, #765aa7);
   --slide-3-grad: linear-gradient(115deg, #152f3c, #205f68 60%, #438b84);
@@ -146,15 +143,12 @@
   --skel-shine: rgba(226, 183, 20, 0.16);
 
   
-  /* Sharper, crisper card shadows (no glow ring) */
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-card-hover: 0 4px 6px rgba(0, 0, 0, 0.50), 0 2px 4px rgba(0, 0, 0, 0.38);
 
-  /* Page background: dark with small yellow dots arranged in triangles (~30px tiles) */
   --page-bg: #1E1E1E;
   --page-dot-color: rgba(226, 183, 20, 0.30);
 
-  /* Hero carousel (main advertisement) — darker, muted versions for night mode */
   --slide-1-grad: linear-gradient(115deg, #12122b 0%, #1c1c44 55%, #2e2e6e 100%);
   --slide-2-grad: linear-gradient(115deg, #1b1230, #2a1e4e 58%, #42306b);
   --slide-3-grad: linear-gradient(115deg, #0b1a20, #113840 60%, #1f4f4d);
@@ -273,6 +267,10 @@ h1, h2, h3, h4, h5, h6 {
 .role-switch-btn {
   position: relative;
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 0;
   background: transparent;
   padding: 10px 14px;
@@ -282,6 +280,24 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 10px;
   cursor: pointer;
   transition: color 0.2s ease;
+}
+
+.findit-icon {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.35;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  vertical-align: middle;
+}
+
+.role-switch-btn .findit-icon {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .role-switch-btn.is-active {
@@ -298,6 +314,17 @@ h1, h2, h3, h4, h5, h6 {
   padding: 3px;
   width: 138px;
   user-select: none;
+}
+
+.sidebar .lang-slider {
+  width: 100%;
+  min-height: 42px;
+  padding: 5px;
+}
+
+.sidebar .lang-slider__btn {
+  padding: 7px 0;
+  font-size: 0.82rem;
 }
 
 .lang-slider--surface {
@@ -350,6 +377,14 @@ h1, h2, h3, h4, h5, h6 {
   padding-left: 248px;
 }
 
+.dashboard-wrapper.is-sidebar-collapsed {
+  padding-left: 0;
+}
+
+.dashboard-wrapper.is-sidebar-collapsed .sidebar {
+  transform: translateX(-105%);
+}
+
 .sidebar {
   width: 248px;
   flex-shrink: 0;
@@ -368,6 +403,43 @@ h1, h2, h3, h4, h5, h6 {
   z-index: 1030;
 }
 
+.sidebar-arrow-button {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sidebar-text);
+  cursor: pointer;
+}
+
+.sidebar-arrow-button:hover,
+.sidebar-arrow-button:focus-visible {
+  background: transparent;
+  color: var(--accent-secondary);
+}
+
+.sidebar-reopen-button {
+  position: fixed;
+  z-index: 1032;
+  top: 18px;
+  left: 8px;
+  display: none;
+  color: var(--text-main);
+}
+
+.dashboard-wrapper.is-sidebar-collapsed .sidebar-reopen-button {
+  display: inline-grid;
+}
+
+.sidebar-arrow-button .findit-icon {
+  width: 22px;
+  height: 22px;
+}
+
 @media (max-width: 991.98px) {
   .dashboard-wrapper {
     padding-left: 0;
@@ -378,6 +450,9 @@ h1, h2, h3, h4, h5, h6 {
   }
   .sidebar.is-open {
     transform: translateX(0);
+  }
+  .dashboard-wrapper.is-sidebar-collapsed .sidebar-reopen-button {
+    display: none;
   }
 }
 
@@ -458,6 +533,15 @@ h1, h2, h3, h4, h5, h6 {
 .sidebar .nav-link.active .badge {
   background: rgba(0, 0, 0, 0.18) !important;
   color: var(--sidebar-active-text) !important;
+}
+
+.sidebar .nav-link.sidebar-login-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  appearance: none;
 }
 
 .nav-link__inner {
@@ -1003,6 +1087,7 @@ h1, h2, h3, h4, h5, h6 {
 .avatar-circle {
   width: 68px;
   height: 68px;
+  flex: 0 0 68px;
   border-radius: 50%;
   background: var(--accent-primary);
   color: var(--accent-primary-text);
@@ -1014,12 +1099,23 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 1.35rem;
 }
 
+.avatar-circle .findit-icon {
+  width: 32px;
+  height: 32px;
+}
+
 .findit-main-topnav {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
   margin-bottom: 18px;
+}
+
+@media (min-width: 992px) {
+  .findit-main-topnav {
+    display: flex;
+  }
 }
 
 .findit-profile-menu {
@@ -1048,6 +1144,11 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateY(-2px);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
+}
+
+.findit-profile-icon .findit-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .findit-profile-dropdown {
@@ -1118,12 +1219,12 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text-main);
 }
 
-.findit-profile-dropdown__item i {
+.findit-profile-dropdown__item .findit-icon {
   font-size: 0.95rem;
-  color: var(--text-muted);
+  color: var(--accent-secondary);
 }
 
-.findit-profile-dropdown__item:hover i {
+.findit-profile-dropdown__item:hover .findit-icon {
   color: var(--accent-secondary);
 }
 
