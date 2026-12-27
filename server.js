@@ -181,9 +181,9 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
-        scriptSrc: ["'self'", "https://cdn.jsdelivr.net"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        scriptSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "https:"],
         connectSrc: ["'self'"],
         frameAncestors: ["'none'"]
@@ -216,6 +216,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many login attempts, please wait 15 minutes." }
 });
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
 
 const aiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -251,6 +252,12 @@ function requireAuthenticatedUser(req, res, next) {
   if (!user) return res.status(401).json({ error: "Authentication required" });
   req.authenticatedUser = user;
   next();
+}
+
+function isLoginLocked(lockedAt) {
+  if (!lockedAt) return false;
+  const lockedAtMs = Date.parse(String(lockedAt).replace(" ", "T") + "Z");
+  return !Number.isFinite(lockedAtMs) || Date.now() - lockedAtMs < LOGIN_LOCKOUT_MS;
 }
 
 const ACTIVITY_DAYS = 546;
@@ -323,6 +330,96 @@ function getCourseLessonIds(course) {
   return new Set((course?.sections || []).flatMap((section) =>
     (section.lessons || []).map((lesson) => lesson.id)
   ));
+}
+
+function getProgressShareData(userId, period) {
+  const periodDays = { day: 1, week: 7, month: 30, year: 365 }[period];
+  const end = new Date();
+  end.setUTCHours(0, 0, 0, 0);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const start = new Date(end.getTime() - periodDays * DAY_MS);
+  const startDate = formatUtcDate(start);
+  const endExclusiveDate = formatUtcDate(end);
+  const endDate = formatUtcDate(new Date(end.getTime() - DAY_MS));
+  const startTimestamp = `${startDate} 00:00:00`;
+  const endTimestamp = `${endExclusiveDate} 00:00:00`;
+
+  const activityRows = db.prepare(`
+    SELECT activity_date, hours FROM user_activity
+    WHERE user_id = ? AND activity_date >= ? AND activity_date < ? AND hours > 0
+    ORDER BY activity_date
+  `).all(userId, startDate, endExclusiveDate);
+  const hoursByDate = new Map(activityRows.map((row) => [row.activity_date, row.hours]));
+  const totalHours = activityRows.reduce((sum, row) => sum + row.hours, 0);
+  let longestStreak = 0;
+  let currentStreak = 0;
+  let previousDay = null;
+  for (const row of activityRows) {
+    const currentDay = Date.parse(`${row.activity_date}T00:00:00Z`);
+    currentStreak = previousDay !== null && currentDay - previousDay === DAY_MS
+      ? currentStreak + 1
+      : 1;
+    longestStreak = Math.max(longestStreak, currentStreak);
+    previousDay = currentDay;
+  }
+
+  const activity = [];
+  for (let day = start.getTime(); day < end.getTime(); day += DAY_MS) {
+    const date = formatUtcDate(new Date(day));
+    activity.push({ date, hours: hoursByDate.get(date) || 0 });
+  }
+
+  const completionRows = db.prepare(`
+    SELECT course_id, lesson_id, completed_at FROM course_completions
+    WHERE user_id = ? AND julianday(completed_at) >= julianday(?)
+      AND julianday(completed_at) < julianday(?)
+    ORDER BY completed_at DESC
+  `).all(userId, startTimestamp, endTimestamp);
+  const coursesById = new Map();
+  for (const completion of completionRows) {
+    const course = getCourseById(completion.course_id);
+    if (!course) continue;
+    const unit = (course.sections || []).flatMap((section) => section.lessons || [])
+      .find((lesson) => lesson.id === completion.lesson_id);
+    if (!unit) continue;
+
+    if (!coursesById.has(course.id)) {
+      coursesById.set(course.id, {
+        courseId: course.id,
+        title: course.title,
+        totalUnits: getCourseLessonIds(course).size,
+        units: []
+      });
+    }
+    coursesById.get(course.id).units.push({
+      title: unit.title,
+      completedAt: completion.completed_at
+    });
+  }
+
+  const courses = Array.from(coursesById.values()).map((course) => ({
+    ...course,
+    progressPercent: course.totalUnits
+      ? Math.min(100, Math.round((course.units.length / course.totalUnits) * 100))
+      : 0
+  }));
+  const completedUnits = courses.reduce((count, course) => count + course.units.length, 0);
+  const activeDays = activityRows.length;
+  const studyMinutes = Math.round(totalHours * 60);
+
+  return {
+    period,
+    startDate,
+    endDate,
+    timezone: "UTC",
+    activeDays,
+    studyMinutes,
+    longestStreak,
+    activity,
+    courses,
+    completedUnits,
+    hasProgress: activeDays > 0 || completedUnits > 0
+  };
 }
 
 function getUserPreferences(userId) {
@@ -502,6 +599,10 @@ const loginSchema = z.object({
   pastStudentsResult: z.string().max(180).optional().default("")
 });
 
+const progressShareQuerySchema = z.object({
+  period: z.enum(["day", "week", "month", "year"])
+});
+
 const syncSchema = z.object({
   user: z
     .object({
@@ -520,7 +621,7 @@ const syncSchema = z.object({
           defaultQuality: z.string().max(32).optional()
         })
         .optional(),
-      certificates: z.array(z.record(z.unknown())).max(50).optional(),
+      certificates: z.array(z.record(z.string(), z.unknown())).max(50).optional(),
       yearlyActivityHours: z.array(z.number().min(0).max(24)).max(600).optional()
     })
     .optional(),
@@ -602,12 +703,15 @@ app.post(["/api/auth/login", "/api/auth/register"], authLimiter, async (req, res
       );
     } else {
       const attempt = db.prepare("SELECT failed_attempts, locked_at FROM login_attempts WHERE email = ?").get(emailLower);
-      if (attempt && attempt.locked_at) {
-        return res.status(403).json({
-          error: "This account is permanently blocked after 11 failed password attempts. Contact an administrator.",
+      if (attempt && isLoginLocked(attempt.locked_at)) {
+        return res.status(429).json({
+          error: "This account is temporarily locked after repeated failed password attempts. Try again later.",
           locked: true,
           failedAttempts: attempt.failed_attempts
         });
+      }
+      if (attempt && attempt.locked_at) {
+        db.prepare("DELETE FROM login_attempts WHERE email = ?").run(emailLower);
       }
 
       const validPass = await bcrypt.compare(parsed.password, existing.password_hash);
@@ -627,16 +731,16 @@ app.post(["/api/auth/login", "/api/auth/register"], authLimiter, async (req, res
           db.prepare("UPDATE login_attempts SET locked_at = COALESCE(locked_at, CURRENT_TIMESTAMP) WHERE email = ?").run(emailLower);
         }
         db.prepare("INSERT INTO admin_audit_log (action, ip_address, details) VALUES (?, ?, ?)").run(
-          locked ? "ACCOUNT_PERMANENTLY_BLOCKED" : "INVALID_PASSWORD",
+          locked ? "ACCOUNT_TEMPORARILY_LOCKED" : "INVALID_PASSWORD",
           req.ip,
           `${failedAttempts} failed password attempts`
         );
 
-        return res.status(locked ? 403 : 401).json({
+        return res.status(locked ? 429 : 401).json({
           error: locked
-            ? "This account is permanently blocked after 11 failed password attempts. Contact an administrator."
+            ? "This account is temporarily locked after repeated failed password attempts. Try again later."
             : failedAttempts === 10
-              ? "Incorrect password. One more failed attempt will permanently block this account."
+              ? "Incorrect password. One more failed attempt will temporarily lock this account."
               : "Incorrect email or password.",
           failedAttempts,
           remainingAttempts: Math.max(0, 11 - failedAttempts),
@@ -645,13 +749,14 @@ app.post(["/api/auth/login", "/api/auth/register"], authLimiter, async (req, res
       }
 
       const currentAttempt = db.prepare("SELECT failed_attempts, locked_at FROM login_attempts WHERE email = ?").get(emailLower);
-      if (currentAttempt && currentAttempt.locked_at) {
-        return res.status(403).json({
-          error: "This account is permanently blocked after 11 failed password attempts. Contact an administrator.",
+      if (currentAttempt && isLoginLocked(currentAttempt.locked_at)) {
+        return res.status(429).json({
+          error: "This account is temporarily locked after repeated failed password attempts. Try again later.",
           locked: true,
           failedAttempts: currentAttempt.failed_attempts
         });
       }
+      db.prepare("DELETE FROM login_attempts WHERE email = ?").run(emailLower);
 
       userId = existing.id;
     }
@@ -687,6 +792,14 @@ app.get("/api/state", (req, res) => {
   const userRow = getAuthenticatedUser(req);
   if (!userRow) return res.json({ authenticated: false });
   res.json(buildUserState(userRow));
+});
+
+app.get("/api/progress/share", requireAuthenticatedUser, (req, res) => {
+  const parsed = progressShareQuerySchema.safeParse({ period: req.query.period });
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Choose a valid progress period." });
+  }
+  res.json(getProgressShareData(req.authenticatedUser.id, parsed.data.period));
 });
 
 app.get("/api/courses", (req, res) => {
@@ -1137,6 +1250,8 @@ app.delete("/api/admin/users/:id", requireAdmin, (req, res) => {
   res.json({ deleted: info.changes > 0 });
 });
 
+app.use("/vendor/bootstrap", express.static(path.join(__dirname, "node_modules", "bootstrap", "dist")));
+app.use("/vendor/bootstrap-icons", express.static(path.join(__dirname, "node_modules", "bootstrap-icons")));
 app.use(express.static(path.join(__dirname, "public")));
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));

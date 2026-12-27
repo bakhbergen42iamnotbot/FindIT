@@ -262,7 +262,17 @@
             if (gate) gate.classList.add("is-hidden");
             showLoginError("");
             FindIt.ui.updateSidebarFolderAndCounts();
-            if (FindIt.router) FindIt.router.renderRouteWithTransition(false);
+            if (FindIt.router) {
+              if (
+                Array.isArray(res.enrollments) &&
+                res.enrollments.length === 0 &&
+                FindIt.router.getActiveHash().indexOf("#/courses") === 0
+              ) {
+                FindIt.router.navigateTo("#/", true);
+              } else {
+                FindIt.router.renderRouteWithTransition(false);
+              }
+            }
             refreshCourseCatalog().then(function () {
               if (FindIt.router) FindIt.router.renderRouteWithTransition(true);
             }).catch(function (error) { console.error(error); });

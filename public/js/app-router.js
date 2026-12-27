@@ -251,8 +251,12 @@
         var courseCard = courseToggle.closest(".stepik-course-card");
         var details = courseCard && courseCard.querySelector(".stepik-card__details");
         var expanded = courseToggle.getAttribute("aria-expanded") !== "true";
-        courseToggle.setAttribute("aria-expanded", String(expanded));
-        if (courseCard) courseCard.setAttribute("aria-expanded", String(expanded));
+        if (courseCard) {
+          courseCard.setAttribute("aria-expanded", String(expanded));
+          courseCard.querySelectorAll(".js-course-expand").forEach(function (toggle) {
+            toggle.setAttribute("aria-expanded", String(expanded));
+          });
+        }
         if (details) details.classList.toggle("d-none", !expanded);
         return;
       }
@@ -289,7 +293,7 @@
         var res = FindIt.store.toggleLikeCourse(cId);
         FindIt.ui.updateSidebarFolderAndCounts();
         renderRouteWithTransition(true);
-        FindIt.ui.showToast(res.liked ? "💚 Kurs 'Liked courses' ro’yxatiga qo'shildi!" : "Kurs yoqtirilganlardan olib tashlandi");
+        FindIt.ui.showToast(res.liked ? "Kurs 'Liked courses' ro’yxatiga qo'shildi!" : "Kurs yoqtirilganlardan olib tashlandi");
         return;
       }
 
@@ -386,7 +390,7 @@
         var nextTheme = themeBtn.getAttribute("data-theme");
         applyTheme(nextTheme);
         renderRouteWithTransition(true);
-        FindIt.ui.showToast(nextTheme === "dark" ? "🌙 Night Mode (Code Dark + Amber Yellow) yoqildi" : "☀️ Light Mode yoqildi");
+        FindIt.ui.showToast(nextTheme === "dark" ? "Night Mode (Code Dark + Amber Yellow) yoqildi" : "Light Mode yoqildi");
         return;
       }
 
@@ -430,6 +434,14 @@
       if (e.target.closest("#mobile-menu-toggle")) {
         document.getElementById("app-sidebar").classList.add("is-open");
         document.getElementById("sidebar-backdrop").classList.add("is-open");
+        return;
+      }
+      if (e.target.closest("#sidebar-reopen-btn")) {
+        document.querySelector(".dashboard-wrapper").classList.remove("is-sidebar-collapsed");
+        return;
+      }
+      if (e.target.closest("#sidebar-close-btn") && global.matchMedia("(min-width: 992px)").matches) {
+        document.querySelector(".dashboard-wrapper").classList.add("is-sidebar-collapsed");
         return;
       }
       if (e.target.closest("#sidebar-close-btn") || e.target.closest("#sidebar-backdrop")) {

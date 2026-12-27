@@ -691,7 +691,7 @@
     writeStorage(KEYS.ENROLLMENTS, list);
   }
 
-  /* Liked Courses (Point 15 & 16) */
+  /* Liked courses */
   function getLikedIds() {
     initSeed();
     var list = readStorage(KEYS.LIKED, []);
@@ -717,7 +717,7 @@
     return { liked: nowLiked, count: list.length };
   }
 
-  /* Filters (Point 7 & 8) */
+  /* Filters */
   function getFilters() {
     return readStorage(KEYS.FILTERS, {
       query: "",
@@ -733,7 +733,7 @@
     return merged;
   }
 
-  /* Activity Heatmap Hours Logging (Point 4 & 5) */
+  /* Activity heatmap hours */
   function logTodayActivityHours(hoursVal) {
     var user = getUser();
     var arr = Array.isArray(user.yearlyActivityHours) && user.yearlyActivityHours.length >= 364
