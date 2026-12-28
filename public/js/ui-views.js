@@ -189,15 +189,17 @@
                 '<div class="stepik-card__author">' + esc(course.creatorName) + (pendingReview ? ' · <span class="text-warning">Pending review</span>' : '') + '</div>' +
               '</div>' +
             '</div>' +
-            '<button type="button" class="stepik-card__more-info js-course-expand" aria-expanded="false" aria-controls="course-details-' + esc(course.id) + '">' + esc(t("card.more_info")) + '</button>' +
-            '<div class="stepik-card__details d-none" id="course-details-' + esc(course.id) + '">' +
-              (course.teacherHonors ? '<div class="stepik-card__honors">' + renderTablerIcon("award") + ' ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>' : '') +
-              '<div class="stepik-card__meta-stats">' +
-                '<span class="stepik-card__meta-item">' + esc(course.subscribers) + ' students</span>' +
-                '<span class="stepik-card__meta-item">' + esc(course.durationHours) + ' ' + esc(t("unit.hours_short")) + '</span>' +
-                '<span class="stepik-card__meta-item">' + esc(course.reviewCount) + ' reviews</span>' +
-              '</div>' +
-              (course.pastStudentsResult ? '<div class="stepik-card__student-result">' + renderTablerIcon("school") + ' ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' : '') +
+            '<button type="button" class="stepik-card__more-info js-course-expand" aria-expanded="false" aria-controls="course-details-' + esc(course.id) + '">' + esc(t("card.more_info")) + '<i class="bi bi-chevron-down stepik-card__more-info-icon" aria-hidden="true"></i></button>' +
+              '<div class="stepik-card__details" id="course-details-' + esc(course.id) + '" aria-hidden="true">' +
+                '<div class="stepik-card__details-inner">' +
+                  (course.teacherHonors ? '<div class="stepik-card__honors">' + renderTablerIcon("award") + ' ' + esc(FindIt.i18n.tr(course.teacherHonors)) + '</div>' : '') +
+                  '<div class="stepik-card__meta-stats">' +
+                    '<span class="stepik-card__meta-item">' + esc(course.subscribers) + ' students</span>' +
+                    '<span class="stepik-card__meta-item">' + esc(course.durationHours) + ' ' + esc(t("unit.hours_short")) + '</span>' +
+                    '<span class="stepik-card__meta-item">' + esc(course.reviewCount) + ' reviews</span>' +
+                  '</div>' +
+                  (course.pastStudentsResult ? '<div class="stepik-card__student-result">' + renderTablerIcon("school") + ' ' + esc(FindIt.i18n.tr(course.pastStudentsResult)) + '</div>' : '') +
+                '</div>' +
             '</div>' +
             '<div class="stepik-card__bottom">' +
               '<div class="stepik-card__price-wrap">' +
@@ -218,34 +220,25 @@
   }
 
   
-  function renderSkeletonGrid(count) {
+  function renderSkeletonGrid(count, columns) {
     var n = count || 4;
     var cards = "";
     for (var i = 0; i < n; i++) {
       cards +=
-        '<div class="col-12 col-md-6">' +
-          '<div class="stepik-skeleton-card" aria-hidden="true">' +
-            '<div class="d-flex justify-content-between align-items-start gap-3">' +
-              '<div class="flex-grow-1">' +
-                '<div class="skel-bar mb-2" style="width: 78%; height: 22px;"></div>' +
-                '<div class="skel-bar mb-3" style="width: 58%; height: 18px;"></div>' +
-                '<div class="skel-bar" style="width: 44%; height: 14px;"></div>' +
-              '</div>' +
-              '<div class="skel-thumb">' +
-                '<svg width="36" height="36" viewBox="0 0 40 40" fill="none" opacity="0.28">' +
-                  '<circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="4"/>' +
-                  '<path d="M13 24l14-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' +
-                '</svg>' +
-              '</div>' +
-            '</div>' +
-            '<div>' +
-              '<div class="skel-bar mb-2" style="width: 38%; height: 14px;"></div>' +
-              '<div class="skel-bar" style="width: 24%; height: 22px;"></div>' +
+        '<article class="stepik-skeleton-card" aria-hidden="true">' +
+          '<div class="stepik-skeleton-media"></div>' +
+          '<div class="stepik-skeleton-content">' +
+            '<div class="skel-bar mb-2" style="width: 82%; height: 18px;"></div>' +
+            '<div class="skel-bar mb-3" style="width: 48%; height: 12px;"></div>' +
+            '<div class="skel-bar mb-2" style="width: 38%; height: 12px;"></div>' +
+            '<div class="stepik-skeleton-footer">' +
+              '<div class="skel-bar" style="width: 34%; height: 18px;"></div>' +
+              '<div class="skel-bar" style="width: 42%; height: 36px; border-radius: 10px;"></div>' +
             '</div>' +
           '</div>' +
-        '</div>';
+        '</article>';
     }
-    return '<div class="row g-3">' + cards + '</div>';
+    return '<div class="stepik-skeleton-grid' + (columns === 2 ? ' stepik-skeleton-grid--two' : '') + '">' + cards + '</div>';
   }
 
   
@@ -302,27 +295,68 @@
     );
   }
 
+  function renderProfilePageSkeleton() {
+    return (
+      '<div class="profile-page-skeleton" data-testid="skeleton-profile-page" aria-hidden="true">' +
+        '<div class="profile-skeleton-header">' +
+          '<div class="skeleton-avatar"></div>' +
+          '<div class="profile-skeleton-identity">' +
+            '<div class="skel-bar mb-2" style="width: 52%; height: 22px;"></div>' +
+            '<div class="skel-bar" style="width: 78%; height: 14px;"></div>' +
+          '</div>' +
+          '<div class="profile-skeleton-stats"><div></div><div></div></div>' +
+        '</div>' +
+        '<div class="profile-skeleton-banner"></div>' +
+        '<div class="profile-skeleton-heatmap"></div>' +
+        '<div class="skel-bar mb-3" style="width: 210px; height: 20px;"></div>' +
+        renderSkeletonGrid(3, 3) +
+      '</div>'
+    );
+  }
+
+  function renderCoursesSkeleton() {
+    return (
+      '<div class="courses-page-skeleton" data-testid="skeleton-courses-page" aria-hidden="true">' +
+        '<div class="courses-skeleton-heading">' +
+          '<div><div class="skel-bar mb-2" style="width: 210px; height: 24px;"></div>' +
+          '<div class="skel-bar" style="width: 280px; height: 14px;"></div></div>' +
+          '<div class="skel-bar" style="width: 120px; height: 36px; border-radius: 999px;"></div>' +
+        '</div>' +
+        '<div class="courses-skeleton-layout">' +
+          '<div class="courses-skeleton-nav">' +
+            '<div class="skel-bar mb-3" style="width: 46%; height: 16px;"></div>' +
+            '<div class="courses-skeleton-nav-item"></div>' +
+            '<div class="courses-skeleton-nav-item"></div>' +
+            '<div class="courses-skeleton-nav-item"></div>' +
+          '</div>' +
+          '<div class="courses-skeleton-detail">' +
+            '<div class="skel-bar mb-3" style="width: 28%; height: 24px; border-radius: 999px;"></div>' +
+            '<div class="skel-bar mb-2" style="width: 68%; height: 22px;"></div>' +
+            '<div class="skel-bar mb-4" style="width: 44%; height: 14px;"></div>' +
+            '<div class="courses-skeleton-lesson"></div>' +
+            '<div class="courses-skeleton-lesson"></div>' +
+            '<div class="courses-skeleton-lesson"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function renderMainMenuSkeleton() {
     return (
       '<div class="main-menu-with-static-profile" data-testid="skeleton-main-menu">' +
-        '<div>' +
-          '<div class="stepik-skeleton-topbar">' +
-            '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">' +
-              '<div style="width: 220px;">' +
-                '<div class="skel-bar mb-2" style="width: 85%; height: 18px;"></div>' +
-                '<div class="skel-bar" style="width: 60%; height: 12px;"></div>' +
-              '</div>' +
-              '<div class="skeleton-search-pill" style="width: 280px; height: 40px;"></div>' +
-            '</div>' +
-            '<div class="d-flex gap-2 flex-wrap">' +
-              '<div class="skel-bar" style="width: 78px; height: 30px; border-radius: 999px;"></div>' +
-              '<div class="skel-bar" style="width: 92px; height: 30px; border-radius: 999px;"></div>' +
-              '<div class="skel-bar" style="width: 98px; height: 30px; border-radius: 999px;"></div>' +
-              '<div class="skel-bar" style="width: 84px; height: 30px; border-radius: 999px;"></div>' +
-            '</div>' +
-          '</div>' +
-          renderSkeletonGrid(6) +
-        '</div>' +
+        '<div class="findit-main-topnav"><div class="profile-skeleton-toggle"></div></div>' +
+        '<section class="findit-hero skeleton-home-hero">' +
+          '<div class="skel-bar mb-2" style="width: 30%; height: 12px;"></div>' +
+          '<div class="skel-bar mb-2" style="width: 64%; height: 24px;"></div>' +
+          '<div class="skel-bar" style="width: 76%; height: 14px;"></div>' +
+          '<div class="skeleton-hero-stats"><span></span><span></span><span></span></div>' +
+        '</section>' +
+        '<div class="skeleton-search-row"><span></span></div>' +
+        '<div class="skeleton-filter-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+        '<div class="skeleton-featured-promo"></div>' +
+        '<div class="skeleton-results-heading"><span></span><span></span></div>' +
+        renderSkeletonGrid(6, 3) +
       '</div>'
     );
   }
@@ -731,6 +765,8 @@
     renderStepikCourseCard: renderStepikCourseCard,
     renderSkeletonGrid: renderSkeletonGrid,
     renderProfileSidebarSkeleton: renderProfileSidebarSkeleton,
+    renderProfilePageSkeleton: renderProfilePageSkeleton,
+    renderCoursesSkeleton: renderCoursesSkeleton,
     renderMainMenuSkeleton: renderMainMenuSkeleton,
     renderStepikYearlyHeatmap: renderStepikYearlyHeatmap,
     renderRightProfileSidebar: renderRightProfileSidebar,
@@ -819,7 +855,7 @@
           
           return FindIt.ui.renderStepikCourseCard(c, idx === 0);
         }).join("")
-      : '<div class="col-12"><div class="card p-4 text-center text-muted">' + esc(t('search.no_results')) + '</div></div>';
+      : '<div class="course-grid-empty card p-4 text-center text-muted">' + esc(t('search.no_results')) + '</div>';
 
     return (
       '<div class="main-menu-with-static-profile">' +
@@ -895,13 +931,8 @@
           '</div>' +
 
           
-          '<div class="elastic-course-list" id="elastic-course-list">' +
-            '<div class="course-card-grid" id="courses-grid">' +
-              cardsHtml +
-            '</div>' +
-            '<div class="elastic-boundary-hint" id="elastic-boundary-hint">' +
-              '↕ ' + esc(t("search.overscroll_end")) +
-            '</div>' +
+          '<div class="course-card-grid" id="courses-grid">' +
+            cardsHtml +
           '</div>' +
         '</div>' +
       '</div>'
@@ -1030,10 +1061,7 @@
             '<div class="small text-muted">' + esc(FindIt.i18n.t('liked.subtitle_prefix')) + courses.length + esc(FindIt.i18n.t('liked.subtitle_suffix')) + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="elastic-course-list" id="elastic-course-list">' +
-          '<div class="course-card-grid">' + cardsHtml + '</div>' +
-          '<div class="elastic-boundary-hint" id="elastic-boundary-hint">↕ ' + esc(FindIt.i18n.t('search.overscroll_end')) + '</div>' +
-        '</div>' +
+        '<div class="course-card-grid">' + cardsHtml + '</div>' +
       '</div>'
     );
   }

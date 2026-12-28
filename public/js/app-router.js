@@ -91,67 +91,27 @@
 
     if (instant) {
       mainEl.innerHTML = route.render();
-      bindElasticOverscroll();
       return;
     }
 
     if (route.nav === "dashboard" && route.usesCourseSkeleton) {
       mainEl.innerHTML = FindIt.ui.renderMainMenuSkeleton();
     } else if (route.nav === "profile") {
-      mainEl.innerHTML =
-        '<div class="row g-4 align-items-start" data-testid="skeleton-profile-page">' +
-          '<div class="col-12 col-lg-4">' + FindIt.ui.renderProfileSidebarSkeleton() + '</div>' +
-          '<div class="col-12 col-lg-8">' + FindIt.ui.renderSkeletonGrid(2) + '</div>' +
-        '</div>';
+      mainEl.innerHTML = FindIt.ui.renderProfilePageSkeleton();
+    } else if (route.nav === "courses") {
+      mainEl.innerHTML = FindIt.ui.renderCoursesSkeleton();
     } else if (route.usesCourseSkeleton) {
       mainEl.innerHTML =
         '<div class="mb-3">' +
           '<div class="skel-bar mb-3" style="width: 280px; height: 24px;"></div>' +
-          FindIt.ui.renderSkeletonGrid(4) +
+          FindIt.ui.renderSkeletonGrid(6, 3) +
         '</div>';
     }
 
     
     routeTransitionTimer = setTimeout(function () {
       mainEl.innerHTML = route.render();
-      bindElasticOverscroll();
     }, 350);
-  }
-
-  
-  function bindElasticOverscroll() {
-    var listEl = document.getElementById("elastic-course-list");
-    var hintEl = document.getElementById("elastic-boundary-hint");
-    if (!listEl) return;
-
-    var currentStretch = 0;
-    var snapBackTimer = null;
-
-    function applyElasticPush(deltaY) {
-      currentStretch = Math.max(-55, Math.min(55, currentStretch - deltaY * 0.28));
-      listEl.style.transition = "none";
-      listEl.style.transform = "translateY(" + currentStretch + "px)";
-      if (hintEl && Math.abs(currentStretch) > 10) {
-        hintEl.classList.add("is-visible");
-      }
-      if (snapBackTimer) clearTimeout(snapBackTimer);
-      snapBackTimer = setTimeout(function () {
-        currentStretch = 0;
-        listEl.style.transition = "transform 0.45s cubic-bezier(0.23, 1, 0.32, 1)";
-        listEl.style.transform = "translateY(0px)";
-        if (hintEl) {
-          setTimeout(function () { hintEl.classList.remove("is-visible"); }, 500);
-        }
-      }, 110);
-    }
-
-    listEl.addEventListener("wheel", function (e) {
-      var atBottom = (global.innerHeight + global.scrollY) >= (document.body.offsetHeight - 8);
-      var atTop = global.scrollY <= 2;
-      if ((e.deltaY > 0 && atBottom) || (e.deltaY < 0 && atTop)) {
-        applyElasticPush(e.deltaY);
-      }
-    }, { passive: true });
   }
 
   function applyTheme(themeCode) {
@@ -249,15 +209,39 @@
       var courseToggle = e.target.closest(".js-course-expand");
       if (courseToggle) {
         var courseCard = courseToggle.closest(".stepik-course-card");
+        var courseColumn = courseCard && courseCard.closest(".course-item-col");
+        var courseGrid = courseCard && courseCard.closest(".course-card-grid");
         var details = courseCard && courseCard.querySelector(".stepik-card__details");
-        var expanded = courseToggle.getAttribute("aria-expanded") !== "true";
+        var expanded = courseCard && courseCard.getAttribute("aria-expanded") !== "true";
+        if (expanded && courseGrid) {
+          courseGrid.querySelectorAll(".course-item-col.is-expanded").forEach(function (openColumn) {
+            if (openColumn === courseColumn) return;
+            openColumn.classList.remove("is-expanded");
+            var openCard = openColumn.querySelector(".stepik-course-card");
+            var openDetails = openColumn.querySelector(".stepik-card__details");
+            if (openCard) {
+              openCard.setAttribute("aria-expanded", "false");
+              openCard.querySelectorAll(".js-course-expand").forEach(function (toggle) {
+                toggle.setAttribute("aria-expanded", "false");
+              });
+            }
+            if (openDetails) {
+              openDetails.classList.remove("is-open");
+              openDetails.setAttribute("aria-hidden", "true");
+            }
+          });
+        }
         if (courseCard) {
           courseCard.setAttribute("aria-expanded", String(expanded));
           courseCard.querySelectorAll(".js-course-expand").forEach(function (toggle) {
             toggle.setAttribute("aria-expanded", String(expanded));
           });
         }
-        if (details) details.classList.toggle("d-none", !expanded);
+        if (courseColumn) courseColumn.classList.toggle("is-expanded", expanded);
+        if (details) {
+          details.classList.toggle("is-open", expanded);
+          details.setAttribute("aria-hidden", String(!expanded));
+        }
         return;
       }
 
@@ -436,8 +420,12 @@
         document.getElementById("sidebar-backdrop").classList.add("is-open");
         return;
       }
-      if (e.target.closest("#sidebar-reopen-btn")) {
-        document.querySelector(".dashboard-wrapper").classList.remove("is-sidebar-collapsed");
+      var sidebarToggle = e.target.closest("#sidebar-toggle-btn");
+      if (sidebarToggle) {
+        var wrapper = document.querySelector(".dashboard-wrapper");
+        var collapsed = wrapper.classList.toggle("is-sidebar-collapsed");
+        sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+        sidebarToggle.setAttribute("aria-label", collapsed ? "Open sidebar" : "Collapse sidebar");
         return;
       }
       if (e.target.closest("#sidebar-close-btn") && global.matchMedia("(min-width: 992px)").matches) {

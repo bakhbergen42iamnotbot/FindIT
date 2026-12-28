@@ -50,7 +50,7 @@
   }
 
   function makeSlides(t) {
-    return '<div id="finditCourseCarousel" class="carousel slide findit-course-carousel" data-bs-ride="carousel" data-bs-interval="6200">' +
+    return '<div id="finditCourseCarousel" class="carousel slide findit-course-carousel">' +
       '<div class="carousel-indicators">' +
         t.slides.map(function (_, i) {
           return '<button type="button" data-bs-target="#finditCourseCarousel" data-bs-slide-to="' + i + '" ' +
@@ -95,14 +95,19 @@
     if (!hero) return;
 
     var t = textPack(FindIt.i18n.getLang ? FindIt.i18n.getLang() : "uz");
+    var searchBar = main.querySelector(".search-bar-wrap");
+    if (searchBar) searchBar.id = "market-courses";
     if (!main.querySelector(".findit-course-carousel")) {
       var carousel = document.createElement("div");
       carousel.innerHTML = makeSlides(t);
-      hero.insertAdjacentElement("afterend", carousel.firstElementChild);
+      var filters = searchBar && searchBar.nextElementSibling;
+      if (filters) {
+        filters.insertAdjacentElement("afterend", carousel.firstElementChild);
+      } else {
+        hero.insertAdjacentElement("afterend", carousel.firstElementChild);
+      }
     }
 
-    var searchBar = main.querySelector(".search-bar-wrap");
-    if (searchBar) searchBar.id = "market-courses";
     if (main.querySelector("[data-findit-feature-root]")) return;
 
     var footer = document.createElement("div");
