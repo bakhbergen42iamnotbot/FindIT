@@ -26,6 +26,15 @@ This project is intended for manual-payment operations. It does not contact Paym
 - Uzbek, Russian, and English interface support
 - Password lockouts and authorization checks
 
+## Technology stack
+
+- Node.js 24+ and Express 4
+- SQLite via Node's built-in `node:sqlite`
+- Zod request validation
+- bcryptjs password hashing and JSON Web Token authentication
+- Bootstrap 5 and vanilla JavaScript
+- Node.js built-in test runner
+
 ## Architecture
 
 ```text
@@ -42,7 +51,13 @@ Static pages and assets are served by Express. The API validates data and applie
 
 ## Screenshots
 
-Run the application locally and open `http://localhost:3000` to view the current interface. To add maintainable documentation screenshots, save new PNGs under `docs/screenshots/` and link them here from the marketplace, Studio, and admin views.
+These screenshots show the FindIT sign-in screen and a signed-in application view:
+
+![FindIT sign-in and role selection](docs/screenshots/findit-login.png)
+
+![FindIT signed-in empty courses view](docs/screenshots/findit-dashboard.png)
+
+The signed-in screenshot shows the empty courses state from a local student account; no usage or adoption is implied. To refresh these screenshots, start the app locally and capture the sign-in screen and a signed-in view.
 
 ## Quick start
 
@@ -91,16 +106,21 @@ The security and workflow suite covers registration, authorization, payment hand
 
 ## Project evolution
 
-FindIT has progressed through several documented repository milestones:
+FindIT has progressed through a sequence of repository milestones:
 
-- Established the server-backed marketplace, course workflows, and refined interface.
-- Added role security, server-owned progress, payment reconciliation, and subscription behavior.
-- Reworked course cards, navigation, loading states, and progress sharing.
-- Removed obsolete client-side seed, localization, feature-enhancement, and UI-view code.
-- Improved visual polish through sharper UI surfaces, dark-mode cleanup, and profile/presentation fixes.
-- Added comprehensive repository documentation, contribution guidance, issue templates, and this changelog.
+- [`823c053`](https://github.com/bakhbergen42iamnotbot/FindIT/commit/823c053) — established the server-backed marketplace and refined the interface.
+- [`a64ce67`](https://github.com/bakhbergen42iamnotbot/FindIT/commit/a64ce67) — completed UI repairs and security fixes.
+- [`3e36e8c`](https://github.com/bakhbergen42iamnotbot/FindIT/commit/3e36e8c) — refined course cards, the sidebar, and loading states.
+- [`ce48667`](https://github.com/bakhbergen42iamnotbot/FindIT/commit/ce48667) — expanded repository documentation and contribution setup.
 
-The repository commit history is the most precise record of changes between releases.
+See the [complete commit history](https://github.com/bakhbergen42iamnotbot/FindIT/commits/main) for all changes.
+
+## Roadmap
+
+- Keep setup, screenshots, and contribution guidance aligned with the application.
+- Define deployment and operational requirements before recommending a production host.
+- Add a payment-provider integration only after merchant credentials and server-side verification are available; until then, payments remain manually reconciled.
+- Create the first versioned release after release readiness and versioning are confirmed.
 
 ## Contributing
 
